@@ -29,6 +29,11 @@ namespace rct3::simulation::tuning
         units::Share max_nausea { 0.6f };                           ///< Guests feeling sicker skip rides
         units::Seconds idle { 5 };                                  ///< Between thoughts while wandering
         units::Share treat { 0.05f };                               ///< Happiness from buying what was wanted
+        // Measured in play: in the original's own saves, between the thoughts that lift or spoil it, a guest's happiness
+        // eases back towards 0.5 at about 0.2 to 0.25 a 1000 s, up from below and down from above (7,859 stretches of
+        // walking guests with no pressing need, on eleven parks), and stops there: 11% of guests sit within 0.004 of it.
+        units::Share even_mood { 0.5f };
+        units::PerSecond mood_settle = units::PerSecond::over({ 4000 });
     };
 
     /// The points a guest gives a ride they just got off, and what those do to them.

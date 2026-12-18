@@ -164,6 +164,25 @@ TEST_CASE("needs grow and a pressing need spoils the mood")
     CHECK(r.get<Mood>(guest).happiness.value < 0.5f);
 }
 
+TEST_CASE("a calm guest's mood eases back towards even at the settling rate, and stays there")
+{
+    Sandbox park;
+    park.path({ 0, 0 }, { 1, 0 });
+    const auto glad = park.guest({ 0, 0 }, { .happiness = 0.9f, .cash = { 0 } });
+    const auto glum = park.guest({ 0, 0 }, { .happiness = 0.2f, .cash = { 0 } });
+    const auto near_glad = park.guest({ 0, 0 }, { .happiness = 0.51f, .cash = { 0 } });
+    const auto near_glum = park.guest({ 0, 0 }, { .happiness = 0.49f, .cash = { 0 } });
+    // Under a look round's time, so nothing they see lifts them meanwhile, and no need grows pressing.
+    const f32 seconds = 80;
+    park.run_seconds(seconds);
+    auto& r = park.world().registry;
+    const f32 settled = kTuning.needs.mood_settle.value * seconds;
+    CHECK(r.get<Mood>(glad).happiness.value == doctest::Approx(0.9f - settled).epsilon(0.001));
+    CHECK(r.get<Mood>(glum).happiness.value == doctest::Approx(0.2f + settled).epsilon(0.001));
+    CHECK(r.get<Mood>(near_glad).happiness.value == kTuning.needs.even_mood.value);
+    CHECK(r.get<Mood>(near_glum).happiness.value == kTuning.needs.even_mood.value);
+}
+
 TEST_CASE("a flat ride takes its queue a load at a time and cheers its riders")
 {
     Sandbox park;

@@ -80,6 +80,10 @@ namespace rct3::simulation::guests
                 mood.energy.value = clamp01(mood.energy.value - kTuning.needs.tiring.value * dt);
                 if (std::max({ needs.thirst.value, needs.hunger.value, needs.bladder.value }) >= kTuning.needs.pressing.value)
                     mood.happiness.value = clamp01(mood.happiness.value - kTuning.needs.gloom.value * dt);
+                // Between what lifts or spoils it, a guest's mood eases back towards even, and stays there.
+                const f32 even = kTuning.needs.even_mood.value;
+                const f32 settle = kTuning.needs.mood_settle.value * dt;
+                mood.happiness.value = mood.happiness.value < even ? std::min(mood.happiness.value + settle, even) : std::max(mood.happiness.value - settle, even);
             }
         });
     }
