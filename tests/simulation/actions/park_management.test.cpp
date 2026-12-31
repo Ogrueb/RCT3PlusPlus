@@ -154,3 +154,12 @@ TEST_CASE("the entrance fee is set between nought and its most, but not where th
     CHECK(simulation::actions::apply(&p.world, &no_money).error() == Refusal::Forbidden);
     CHECK(p.model.finance.entrance_fee == 0);
 }
+
+TEST_CASE("a scenario that bans marketing lets no campaign start")
+{
+    Park p;
+    const StartCampaign start { .order = { .kind = save::model::CampaignKind::Advertising, .weeks = 3 } };
+    REQUIRE(check(&p.world, &start));
+    p.model.park.flags.raw = std::to_underlying(save::model::ParkFlag::MarketingBanned);
+    CHECK(check(&p.world, &start).error() == Refusal::Forbidden);
+}

@@ -209,6 +209,19 @@ TEST_CASE("laying a piece is refused off the park's land, in a style it lacks, o
     CHECK(std::ranges::contains(p.state.messages.list, simulation::park::kCannotPayKey, &simulation::park::ParkMessage::text_key));
 }
 
+TEST_CASE("a scenario that bans high construction refuses paths raised past its ceiling, whatever the trail says")
+{
+    Park p;
+    LayPath click { .trail = Park::trail_at(0), .style = "Gravel", .steps = { { .heading = rct3::park::Side::kNextCol } } };
+    click.trail.start_height = rct3::park::kPathCeiling + 1;
+    click.steps[0].piece = *rct3::park::next_piece(&click.trail, &p.grid);
+    REQUIRE(check(&p.world, &click));
+    p.model.park.flags.raw = std::to_underlying(save::model::ParkFlag::HighConstructionBanned);
+    CHECK(check(&p.world, &click).error() == Refusal::Forbidden);
+    const LayPath on_ground { .trail = Park::trail_at(0), .style = "Gravel", .steps = p.straight_on(0, 1) };
+    CHECK(check(&p.world, &on_ground));
+}
+
 TEST_CASE("a raised piece is drawn by an object of its own, and a queue has the plain railing")
 {
     Park p;

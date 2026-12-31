@@ -1019,7 +1019,8 @@ declare namespace build {
                   | "under water"
                   | "off path"
                   | "off enclosure"
-                  | "into ground";
+                  | "into ground"
+                  | "too high";
               affordable: boolean;
               flatten: "off" | "sharp" | "smooth";
               levelling: Money;
@@ -1527,7 +1528,7 @@ declare namespace structures {
         | {
               name: string;
               items: number;
-              problem: "none" | "not owned" | "blocked" | "path";
+              problem: "none" | "not owned" | "blocked" | "path" | "too high";
               affordable: boolean;
               cost: Money;
               turns: number;

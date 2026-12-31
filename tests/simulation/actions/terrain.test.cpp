@@ -244,3 +244,28 @@ TEST_CASE("waterfalls need lakes at both ends, and to be there to go")
     const Action waterfall_missing { RemoveWaterfalls { .tops = { { 1, 2, 3 } } } };
     CHECK(simulation::actions::apply(&p.world, &waterfall_missing).error() == Refusal::Missing);
 }
+
+TEST_CASE("a scenario that bans landscaping leaves the ground and its water as they are, and still sells land")
+{
+    Park p;
+    const auto refused = [&](const auto& action) {
+        if constexpr (requires { check(&p.world, &action); })
+            return check(&p.world, &action);
+        else
+            return check(&p.world, action);
+    };
+    const ShapeGround shape { .cuts = { { .tile = { 0, 0 }, .corners = { 1, 1, 1, 1 } } } };
+    const PaintGround paint { .tiles = { { 0, 0 } }, .surface = 3 };
+    const PourWater pour { .tile = { 1, 1 }, .level = -1 };
+    REQUIRE(refused(shape));
+    REQUIRE(refused(paint));
+    REQUIRE(refused(pour));
+    p.model.park.flags.raw = std::to_underlying(save::model::ParkFlag::LandscapingBanned);
+    CHECK(refused(shape).error() == Refusal::Forbidden);
+    CHECK(refused(paint).error() == Refusal::Forbidden);
+    CHECK(refused(pour).error() == Refusal::Forbidden);
+    CHECK(refused(RemoveLake { .tile = { 1, 1 } }).error() == Refusal::Forbidden);
+    CHECK(refused(MakeWaterfall { }).error() == Refusal::Forbidden);
+    CHECK(refused(RemoveWaterfalls { }).error() == Refusal::Forbidden);
+    CHECK(refused(BuyLand { .tiles = { { 1, 2 } }, .what = rct3::park::LandBuy::Land }));
+}

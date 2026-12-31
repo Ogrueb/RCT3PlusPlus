@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <doctest/doctest.h>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -91,4 +92,29 @@ TEST_CASE("in a sandbox scenery stands anywhere on the map, through track and pa
     CHECK(problem(1, 1) == ride::SiteProblem::Blocked);
     CHECK(problem(2, 1) == ride::SiteProblem::None);
     CHECK(problem(3, 1) == ride::SiteProblem::None);
+}
+
+TEST_CASE("under a height ban no item's top passes 16 over the map's zero, whatever the ground's height")
+{
+    save::model::TerrainGrid g = grid();
+    object::ObjectModels m = models();
+    for (auto& [key, model] : m)
+        model.top_level = 4;
+    const auto passes = [&](i32 col, i32 height) {
+        save::model::PlacedObject o = item("tree", col, 0);
+        o.base_height = height;
+        o.force_absolute_height = true;
+        return passes_height_ban(std::span(&o, 1), &m, &g);
+    };
+    CHECK_FALSE(passes(0, 0));
+    CHECK_FALSE(passes(0, 12));
+    CHECK(passes(0, 13));
+    // On a hill of 8 it can still go up to 12, not 12 above the hill.
+    g.at(1, 0).corners = { 8, 8, 8, 8 };
+    CHECK_FALSE(passes(1, 12));
+    CHECK(passes(1, 13));
+    // An item taller than the limit fits nowhere.
+    for (auto& [key, model] : m)
+        model.top_level = 17;
+    CHECK(passes(0, 0));
 }

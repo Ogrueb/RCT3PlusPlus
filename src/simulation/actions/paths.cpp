@@ -101,6 +101,12 @@ namespace rct3::simulation::actions
             return out;
         }
 
+        /// The highest raised paths may reach in this scenario.
+        std::optional<i32> path_ceiling(const World* world)
+        {
+            return world->model.park.flags.has(save::model::ParkFlag::HighConstructionBanned) ? std::optional(rct3::park::kPathCeiling) : std::nullopt;
+        }
+
     } // namespace
 
     Outcome check(const World* world, const LayPath* action)
@@ -109,6 +115,7 @@ namespace rct3::simulation::actions
         if (!style || action->steps.empty())
             return std::unexpected(Refusal::Missing);
         rct3::park::FootpathBuilder b = action->trail;
+        b.ceiling = path_ceiling(world);
         b.heading = action->steps.front().heading;
         b.slope = action->steps.front().slope;
         rct3::park::path::SolidTiles solids = rct3::park::path::solid_tiles(world->objects, &world->models, &world->grid);
@@ -129,6 +136,7 @@ namespace rct3::simulation::actions
         rct3::park::path::add_enclosures(&solids, &world->enclosures, &world->grid);
         LaidPaths laid { .by = action->steps.size() > 1 ? LaidPaths::By::Route : LaidPaths::By::Click, .trail = action->trail, .pieces = { }, .changed = { }, .railed = { } };
         rct3::park::FootpathBuilder& b = laid.trail;
+        b.ceiling = path_ceiling(world);
         std::vector<save::model::Tile> around;
         for (const rct3::park::path::RouteStep& step : action->steps)
         {

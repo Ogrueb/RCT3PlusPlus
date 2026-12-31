@@ -233,6 +233,7 @@ namespace rct3::park::object
         /// its chain and water run the other way on them (chain_lifts.hpp).
         std::vector<std::string> runs_back;
         i32 lowest_level = 0;                    ///< Lowest level its footprint takes, from its base height
+        i32 top_level = 0;                       ///< The one over the highest, whether or not it is solid there
         bool water_only = false;                 ///< A ride that stands only on water
         bool fenced_round = false;               ///< A track piece fenced round its footprint, a tower's base
         bool paved_under = false;                ///< A track piece whose footprint is paved, a tower's base

@@ -1591,6 +1591,9 @@ namespace rct3::scene::park
             ui::screens::park_view::ToolRow& tools = *made;
             put(kToolsName, std::move(made));
             scene->tool_row_edge = tools.edge();
+            // A scenario that bans landscaping has no ground tools at all; buying land is on the park's window.
+            if (scene->park_model.park.flags.has(save::model::ParkFlag::LandscapingBanned))
+                tools.set_banned(ui::screens::park_view::ParkTool::Land, "LandDisabledhelp");
             // Only these menu items do anything yet; the rest show faded until their tools exist.
             for (usize t = 0; t < ui::screens::park_view::kParkToolCount; ++t)
             {

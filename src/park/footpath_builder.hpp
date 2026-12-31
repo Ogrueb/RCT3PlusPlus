@@ -109,6 +109,7 @@ namespace rct3::park
         bool cut_into_ground = false;
         bool queue = false;                         ///< Lays queue tiles rather than paths
         bool on_slope = false;                      ///< The last piece laid slopes, so the heading cannot change
+        std::optional<i32> ceiling { };             ///< The highest a raised piece may reach; empty when the scenario sets no limit
         std::optional<save::model::Tile> start { }; ///< Where the trail began
         std::optional<i32> start_height { };        ///< Of the trail's first piece when set; otherwise on the ground
         std::vector<TrailStep> trail { };           ///< The tiles laid or walked over since, oldest first
@@ -124,6 +125,7 @@ namespace rct3::park
         Underground, ///< The piece would go into the ground and cutting is off
         Occupied,    ///< Another path is in the way
         Blocked,     ///< Something else is in the way: scenery, a ride or a stall
+        TooHigh,     ///< Raised past the builder's ceiling
     };
 
     namespace path
@@ -138,6 +140,10 @@ namespace rct3::park
     /// Ground over a piece's top, in world units, that makes it a tunnel piece. Fitted to the
     /// parks' underground paths, all of which have about this much or more over them.
     inline constexpr f32 kTunnelCover = 3;
+
+    /// The highest a raised piece may reach where the scenario bans high construction, over the map's zero. Measured
+    /// in the original, where paths on the ground can follow any hill.
+    inline constexpr i32 kPathCeiling = 15;
 
     /// The next piece as it would be laid.
     struct NextPiece
