@@ -181,6 +181,38 @@ TEST_CASE("a cash machine serves four at once too, each for a shorter turn")
     CHECK(served() == 0);
 }
 
+TEST_CASE("along at a stall, nobody buys at little need, some do at more and all do at much")
+{
+    struct Case
+    {
+        Product product;
+        f32 need;
+        i32 least, most; ///< Of 60
+    };
+    for (const auto& [product, need, least, most] : { Case { Product::Food, 0.36f, 0, 0 }, Case { Product::Food, 0.42f, 8, 32 }, Case { Product::Food, 0.65f, 42, 59 }, Case { Product::Food, 0.71f, 60, 60 }, Case { Product::Drink, 0.36f, 0, 0 }, Case { Product::Drink, 0.42f, 22, 48 }, Case { Product::Drink, 0.51f, 60, 60 } })
+    {
+        CAPTURE(need);
+        const auto needing = [&](f32 n) { return product == Product::Food ? GuestSetup { .hunger = n } : GuestSetup { .thirst = n }; };
+        // Twenty parties, each no bigger than a stall serves at once.
+        i64 bought = 0;
+        for (u64 seed = 1; seed <= 20; ++seed)
+        {
+            Sandbox park(rct3::random::Seed { seed });
+            park.path({ 0, 0 }, { 4, 0 });
+            park.shop("Stall", product, { 4, 0 }, 100);
+            std::vector<entt::entity> members { park.guest({ 0, 0 }, needing(0.9f)) };
+            for (i32 i = 1; i < kTuning.facilities.places; ++i)
+                members.push_back(park.guest({ 0, 0 }, needing(need)));
+            park.party(&members);
+            const auto has = [&](entt::entity m) { return park.world().registry.all_of<Carried>(m); };
+            CHECK(park.run_until([&] { return has(members.front()); }, 60));
+            bought += std::ranges::count_if(members | std::views::drop(1), has);
+        }
+        CHECK(bought >= least);
+        CHECK(bought <= most);
+    }
+}
+
 TEST_CASE("a guest goes for what they need most")
 {
     Sandbox park;
@@ -238,12 +270,12 @@ TEST_CASE("a guest too little hungry to set out for food still goes for what the
     CHECK(r.get<Attraction>(food).customers == 0);
 }
 
-TEST_CASE("one of a party too little hungry to set out buys where the others go")
+TEST_CASE("one of a party too little thirsty to set out buys where the others go")
 {
     Sandbox park;
     park.path({ 0, 0 }, { 4, 0 });
-    const auto stall = park.shop("Food", Product::Food, { 4, 0 }, 100);
-    const auto members = std::vector<entt::entity> { park.guest({ 0, 0 }, { .hunger = 0.9f }), park.guest({ 0, 0 }, { .hunger = kTuning.needs.want.value + 0.02f }) };
+    const auto stall = park.shop("Drinks", Product::Drink, { 4, 0 }, 100);
+    const auto members = std::vector<entt::entity> { park.guest({ 0, 0 }, { .thirst = 0.9f }), park.guest({ 0, 0 }, { .thirst = kTuning.eating.drink.sure.value + 0.02f }) };
     park.party(&members);
     auto& r = park.world().registry;
     CHECK(park.run_until([&] { return r.get<Attraction>(stall).customers == 2; }, 60));
