@@ -500,6 +500,66 @@ TEST_CASE("a mechanic fills a changing room's tank running low, and the park pay
     CHECK(paid <= kTuning.pools.refill[1].value);
 }
 
+TEST_CASE("a changing room breaks down with its tank empty and lets nobody in till a mechanic mends it")
+{
+    Sandbox park;
+    pool_by_path(&park);
+    auto& r = park.world().registry;
+    const entt::entity room = room_of(&r);
+    r.get<PoolTank>(room).left = { 0 };
+    REQUIRE(park.run_until([&] { return r.get<Upkeep>(room).broken; }, static_cast<f32>(12 / kTuning.pools.breakdown.value)));
+    CHECK_FALSE(r.get<Attraction>(room).open);
+    CHECK(r.get<Upkeep>(room).breakdowns == 1);
+    const auto guest = park.guest({ 0, 0 }, { .swim = 0.9f, .cash = { 1000 } });
+    park.run_seconds(120); // No mechanic: it stays broken
+    CHECK(r.get<Upkeep>(room).broken);
+    CHECK(r.get<Attraction>(room).customers == 0);
+    CHECK_FALSE(r.all_of<Swimmer>(guest));
+    const auto mechanic = park.staff(StaffRole::Mechanic, { 0, 0 });
+    CHECK(park.run_until([&] { return r.get<Attraction>(room).open; }, 300));
+    CHECK_FALSE(r.get<Upkeep>(room).broken);
+    CHECK(r.get<Staff>(mechanic).fixed == 1);
+    CHECK(r.get<PoolTank>(room).left.value == 0); // Mended, not filled up yet
+    CHECK(park.run_until([&] { return r.get<PoolTank>(room).left.value > 0.9f; }, 300));
+    CHECK(r.get<Staff>(mechanic).inspected == 1);
+}
+
+TEST_CASE("the emptier a changing room's tank, the likelier it breaks down")
+{
+    // Rooms broken down in ten minutes, of so many with their tank held at a level.
+    const auto broken_with = [](f32 left) {
+        usize broken = 0;
+        Sandbox park;
+        rct3::park::pools::PoolMap pools;
+        for (i32 k = 0; k < 200; ++k)
+        {
+            const i32 col = 4 * (k % 20);
+            const i32 row = 6 * (k / 20);
+            pools.squares.push_back({ .col = col, .row = row + 1, .kind = rct3::park::pools::PoolKind::Tile });
+            pools.squares.push_back({ .col = col, .row = row + 2 });
+            pools.rooms.push_back({ .col = col, .row = row, .side = rct3::park::Side { 0 }, .open = true });
+        }
+        import_pools(&park.world(), &pools);
+        auto& r = park.world().registry;
+        for (i32 t = 0; t < 600; ++t)
+        {
+            for (const auto [e, tank] : r.view<PoolTank>().each())
+                tank.left = { left };
+            park.run_seconds(1);
+        }
+        for (const auto [e, door, upkeep] : r.view<const PoolDoor, const Upkeep>().each())
+            broken += upkeep.broken ? 1 : 0;
+        return broken;
+    };
+    const usize empty = broken_with(0);
+    const usize half = broken_with(0.5f);
+    CHECK(broken_with(1) <= 1);
+    CHECK(half > 0);
+    CHECK(empty > 2 * half);
+    const f64 expected = 200 * (1 - std::exp(-600 * kTuning.pools.breakdown.value));
+    CHECK(static_cast<f64>(empty) == doctest::Approx(expected).epsilon(0.4));
+}
+
 TEST_CASE("a pool taken in again keeps its dirt")
 {
     Sandbox park;

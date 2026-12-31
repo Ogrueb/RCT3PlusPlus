@@ -3,6 +3,7 @@
 
 #include "core/types.hpp"
 #include "math/portable.hpp"
+#include "simulation/animals.hpp"
 #include "simulation/components.hpp"
 #include "simulation/guests.hpp"
 #include "simulation/holding.hpp"
@@ -470,8 +471,8 @@ namespace rct3::simulation
         const f32 now = static_cast<f32>(world->tick) * kTickSeconds;
 
         phase->emplace("Pools");
-        // 1. Changing rooms use up their cleaning fluid while open, cleaning their pool, and call for a mechanic to
-        // fill the tank when it runs low.
+        // 1. Changing rooms use up their cleaning fluid while open, cleaning their pool, call for a mechanic to fill
+        // the tank when it runs low, and break down.
         for (const entt::entity e : sorted(r.view<PoolDoor, PoolTank>()))
         {
             const auto& door = r.get<PoolDoor>(e);
@@ -480,7 +481,20 @@ namespace rct3::simulation
             upkeep.since_inspection = units::Seconds { upkeep.since_inspection.value_or(units::Seconds { }).value + dt };
             if (tank.left.value < kTuning.pools.refill_at.value)
                 upkeep.called = true;
-            if (!r.get<Attraction>(e).open || tank.left.value <= 0)
+            auto& attraction = r.get<Attraction>(e);
+            if (!attraction.open)
+                continue;
+            // The emptier the tank, the likelier the room breaks down, closing until a mechanic mends it.
+            if (!r.all_of<Dice>(e))
+                r.emplace<Dice>(e, dice_for(world, e));
+            if (const f64 used = 1 - tank.left.value; random::chance(&r.get<Dice>(e).state, kTuning.pools.breakdown.value * used * used * used * dt))
+            {
+                upkeep.broken = true;
+                ++upkeep.breakdowns;
+                attraction.open = false;
+                continue;
+            }
+            if (tank.left.value <= 0)
                 continue;
             tank.left.value = std::max(tank.left.value - kTuning.pools.tank_use.value * dt, 0.0f);
             if (auto* pool = r.valid(door.pool) ? r.try_get<SwimPool>(door.pool) : nullptr)

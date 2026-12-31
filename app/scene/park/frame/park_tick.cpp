@@ -793,9 +793,17 @@ namespace rct3::scene::park::frame
                 // Stalls and cash machines break with time and have no maintenance page: their messages open
                 // the window, and the window shows the state.
                 const bool stall = upkeep.break_in.has_value();
+                const auto* door = scene->sim.registry.try_get<simulation::PoolDoor>(e);
                 // Named once shown, as the window names them.
                 const auto tell = [&](std::string_view key) {
-                    if (stall)
+                    // A pool's changing room, by the pool complex's name.
+                    if (door != nullptr)
+                    {
+                        const auto room = std::ranges::find_if(scene->pools.rooms, [&](const auto& room) { return room.col == door->col && room.row == door->row; });
+                        const bool named = room != scene->pools.rooms.end() && !room->complex_name.empty();
+                        simulation::park::post(&scene->park.messages, { .text_key = std::string(key), .subject_name = named ? room->complex_name : strings::to_utf8(assets->strings->get("PoolComplexDefaultName")) });
+                    }
+                    else if (stall)
                         simulation::park::post(&scene->park.messages, { .text_key = std::string(key), .subject = attraction.saved != 0 ? std::optional(attraction.saved) : std::nullopt, .panel = ui::screens::info::message_panel(ui::screens::info::AttractionTab::View) });
                     else
                         simulation::park::post(&scene->park.messages, { .text_key = std::string(key), .subject = index < scene->rides.rides.size() ? std::optional(scene->rides.rides[index].base.id) : std::nullopt, .panel = ui::screens::info::message_panel(ui::screens::info::AttractionTab::Maintenance), .field_key = std::string(ui::screens::info::breakdown_key(static_cast<save::model::BreakdownKind>(std::to_underlying(upkeep.kind)))) });
@@ -817,7 +825,7 @@ namespace rct3::scene::park::frame
                 if (upkeep.broken && told != scene->broken_rides.end() && (told->unrepaired.value += game_seconds) >= kStillBrokenReminder.value)
                 {
                     told->unrepaired = { };
-                    tell(!stall ? "RideStillBrokenMessage" : cash ? "CashMachineStillBrokenMessage" : "FoodStallStillBrokenMessage");
+                    tell(door != nullptr ? "CRoomStillBrokendownMessage" : !stall ? "RideStillBrokenMessage" : cash ? "CashMachineStillBrokenMessage" : "FoodStallStillBrokenMessage");
                 }
                 // A broken stall's or cash machine's state into the saved one, for its window to show.
                 if (stall && (upkeep.broken || told != scene->broken_rides.end()))
@@ -849,7 +857,7 @@ namespace rct3::scene::park::frame
                 // Each kind of breakdown has its own message, in the order the kinds are numbered.
                 constexpr std::array<std::string_view, 9> kBroken = { "RideBrokenMessage", "RideBrokenMessageEmergencyStop", "RideBrokenMessageRestraintsFailOpen", "RideBrokenMessageRestraintsFailClose", "RideBrokenMessageDoorsFailOpen", "RideBrokenMessageDoorsFailClose", "RideBrokenMessageStuckLeavingStation", "RideBrokenMessageBrakesFail", "RideBrokenMessageControlFail" };
                 const auto kind = static_cast<usize>(std::to_underlying(upkeep.kind));
-                tell(!upkeep.broken ? "RideFixedMessage" : kind < kBroken.size() ? kBroken[kind] : kBroken[0]);
+                tell(door != nullptr ? (upkeep.broken ? "CRoomBreakdownMessage" : "CRoomFixedMessage") : !upkeep.broken ? "RideFixedMessage" : kind < kBroken.size() ? kBroken[kind] : kBroken[0]);
                 // A broken ride is taped off and gets its own fence back once fixed: the tape panels stand where
                 // the fence's do, so each panel only changes its model.
                 if (index >= scene->rides.rides.size())

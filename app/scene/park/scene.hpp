@@ -229,7 +229,7 @@ namespace rct3::scene::park
     inline constexpr units::Seconds kChunksShownBudget { 0.002f };
     inline constexpr i32 kVandalismPenalty = 10;                  ///< Of the rating for each thing broken.
     inline constexpr i32 kLitterWarning = 20;                     ///< Old pieces of litter that make the player be told.
-    inline constexpr units::Seconds kStillBrokenReminder { 300 }; ///< In game time, a ride stays broken between reminders.
+    inline constexpr units::Seconds kStillBrokenReminder { 210 }; ///< In game time, a ride stays broken between reminders.
     inline constexpr f32 kLowReliability = 0.4f;                  ///< Under it the player is told once, and again after it climbs back.
 
     /// A ride the player has been told is broken down.

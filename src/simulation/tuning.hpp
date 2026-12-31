@@ -751,6 +751,8 @@ namespace rct3::simulation::tuning
         units::PerSecond dirtying = units::PerSecond::over({ 1200 });
         /// Dirt a room's fluid takes out of its pool in a second, by fluid, while the tank has any.
         std::array<units::PerSecond, 3> cleaning { units::PerSecond::over({ 1500 }), units::PerSecond::over({ 700 }), units::PerSecond::over({ 300 }) };
+        /// Fitted to saves: breakdowns of a changing room with an empty tank; as the cube of what is gone from a fuller one.
+        units::Frequency breakdown { 0.0005 };
         units::PerSecond tank_use = units::PerSecond::over({ 1800 });                                               ///< Of a full tank, while the room is open
         units::Share refill_at { 0.25f };                                                                           ///< Left in the tank when a mechanic is called to fill it
         std::array<units::Money, 3> refill { units::Money { 2000 }, units::Money { 4000 }, units::Money { 8000 } }; ///< A full tank, by fluid

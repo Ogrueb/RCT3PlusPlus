@@ -301,14 +301,20 @@ namespace rct3::simulation::staff
                     ++(upkeep.broken ? staff.fixed : staff.inspected);
                     if (upkeep.broken)
                         r.get<Attraction>(staff.ride).open = true;
+                    // A changing room's tank filled up again as it is inspected, the park paying for the fluid; mending
+                    // it leaves the tank, and the inspection still to come, as they were.
+                    auto* tank = r.try_get<PoolTank>(staff.ride);
+                    const bool inspected = tank == nullptr || !upkeep.broken;
                     upkeep.reliability.value = std::min(upkeep.reliability.value + (upkeep.broken ? kTuning.wear.repair_gain.value : kTuning.wear.inspect_gain.value), 1.0f);
                     upkeep.broken = false;
                     upkeep.kind = Breakdown::None;
-                    upkeep.since_inspection = units::Seconds { };
-                    upkeep.called = false;
+                    if (inspected)
+                    {
+                        upkeep.since_inspection = units::Seconds { };
+                        upkeep.called = false;
+                    }
                     upkeep.mechanic = entt::null;
-                    // A changing room's tank filled up again, the park paying for the fluid.
-                    if (auto* tank = r.try_get<PoolTank>(staff.ride))
+                    if (tank != nullptr && inspected)
                     {
                         const auto price = kTuning.pools.refill[std::to_underlying(tank->fluid)].value;
                         r.ctx().emplace<Supplies>().paid[std::to_underlying(park::LedgerLine::Other)].value += std::llround(static_cast<f64>(price) * (1 - tank->left.value));
