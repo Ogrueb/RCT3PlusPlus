@@ -14,6 +14,7 @@
 #include "simulation/crash.hpp"
 #include "simulation/entt.hpp"
 #include "simulation/path_network.hpp"
+#include "simulation/ratings.hpp"
 #include "units/units.hpp"
 
 #include <cstddef>
@@ -250,6 +251,12 @@ namespace rct3::simulation
     /// closed again. Its guests, `ride` (none while the park does not run it), then go by them too. Whether it was
     /// rated now.
     bool rate_unmeasured(SimWorld* world, entt::entity ride, save::model::Ride* saved);
+
+    /// Rates the flat ride `saved` afresh from what its kind's file gives, `kind`, while it is tested or open, so its
+    /// circuits and breakdowns tell. `beyond`: by how much the ratings its park came with are above what these give, for
+    /// what is not counted here (the scenery round it, its music); found the first time and kept from then on, by ride.
+    /// Its guests, `ride` (none while the park does not run it), then go by them too. Whether its ratings changed.
+    bool rate_flat(SimWorld* world, entt::entity ride, save::model::Ride* saved, const ovl::FlatRating* kind, std::optional<Ratings>* beyond);
 
     /// One tick of the rides, in entity order: queues shuffle forward, riders get off, the next ones board, and
     /// trains and boats run. `weather` and `night` are the tick's, as the riders feel them. Times the phase on

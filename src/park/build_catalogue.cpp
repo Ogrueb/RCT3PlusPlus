@@ -432,7 +432,7 @@ namespace rct3::park
                 if (!e.ride)
                     continue;
                 if (const auto list = ride_list(e.ride->info.type_id))
-                    items->push_back(attraction_item(*list, BuildKind::FlatRide, e.name, path, &e.ride->info, placed_as(e.ride->info.style, e.name)));
+                    items->emplace_back(attraction_item(*list, BuildKind::FlatRide, e.name, path, &e.ride->info, placed_as(e.ride->info.style, e.name))).rating = e.ride->rating;
             }
             for (const auto& e : ovl::read_special_attractions(overlay, part))
             {

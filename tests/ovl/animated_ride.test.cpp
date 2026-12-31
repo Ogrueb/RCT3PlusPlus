@@ -4,7 +4,10 @@
 #include "core/types.hpp"
 #include "record_file.hpp"
 
+#include <array>
+#include <bit>
 #include <doctest/doctest.h>
+#include <vector>
 
 using namespace rct3::test;
 using rct3::ovl::read_animated_rides;
@@ -110,4 +113,54 @@ TEST_CASE("an animated ride whose seating word is out of range has no seating")
     REQUIRE(items[0].ride.has_value());
     CHECK(items[0].ride->guests == 40u);
     CHECK_FALSE(items[0].ride->seating.has_value());
+}
+
+namespace
+{
+    /// An animated ride whose block lists `lines`, each its 32-bit fields.
+    rct3::ovl::Overlay ride_with_lines(const std::vector<std::vector<u32>>& lines)
+    {
+        constexpr usize kRecord = 0xC4 / 4;
+        Pool pool;
+        pool.add("Carousel:anr");
+        const auto address = [&](usize word) { return pool.base() + static_cast<u32>(word * 4); };
+        std::vector<u32> w(kRecord + lines.size() + 1, 0);
+        w[0x34 / 4] = address(kRecord);
+        for (usize i = 0; i < lines.size(); ++i)
+        {
+            w[kRecord + i] = address(w.size());
+            w.insert(w.end(), lines[i].begin(), lines[i].end());
+        }
+        std::vector<std::byte> bytes;
+        for (const u32 v : w)
+            append_u32(&bytes, v);
+        return make_record_overlay(5, &pool, "Carousel:anr", bytes);
+    }
+
+    /// A line adding `amounts` times the number `of` times `scale`.
+    std::vector<u32> adds(std::array<f32, 3> amounts, u32 of, f32 scale)
+    {
+        const auto bits = [](f32 v) { return std::bit_cast<u32>(v); };
+        return { 8, bits(amounts[0]), bits(amounts[1]), bits(amounts[2]), 0x0100'0000 | of, bits(scale) };
+    }
+} // namespace
+
+TEST_CASE("an animated ride is rated from the amounts its lines add, bar those under a condition")
+{
+    const auto overlay = ride_with_lines({ { 12, 0, 0, 0 }, { 7, 3, 0 }, adds({ 9, 9, 9 }, 0, 1), { 0 }, adds({ 1, 2, 3 }, 0, 1), adds({ 1, 0, 0 }, 0, 0.5f), adds({ 4, 6, 8 }, 2, 0.5f), adds({ 1, 1, 0 }, 4, 0.25f), adds({ 1, 0, 0 }, 5, 1), { 11 } });
+    const auto items = read_animated_rides(&overlay, &overlay.common());
+    REQUIRE(items[0].ride.has_value());
+    const auto& rating = items[0].ride->rating;
+    REQUIRE(rating.has_value());
+    CHECK(rating->fixed == std::array<f32, 3> { 1.5f, 2, 3 });
+    CHECK(rating->circuit == std::array<f32, 3> { 2, 3, 4 });
+    CHECK(rating->second == std::array<f32, 3> { 0.25f, 0.25f, 0 });
+}
+
+TEST_CASE("an animated ride rated by something not known here, or without lines, has no rating")
+{
+    const auto show = ride_with_lines({ adds({ 1, 2, 3 }, 0, 1), adds({ 1, 1, 1 }, 21, 1) });
+    CHECK_FALSE(read_animated_rides(&show, &show.common())[0].ride->rating.has_value());
+    const auto none = ride_with_lines({ });
+    CHECK_FALSE(read_animated_rides(&none, &none.common())[0].ride->rating.has_value());
 }

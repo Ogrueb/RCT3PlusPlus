@@ -24,6 +24,7 @@
 #include "core/types.hpp"
 #include "ovl/animal/items.hpp"
 #include "ovl/animal/species.hpp"
+#include "ovl/animated_ride.hpp"
 #include "ovl/overlay.hpp"
 #include "save/model/park.hpp"
 #include "units/units.hpp"
@@ -56,7 +57,7 @@ namespace rct3::park
         Enclosures, ///< Fences, shelters and toys for animal enclosures
         Animals,
         Pools, ///< Swimming pools: the tools laying their squares
-        // Shops
+               // Shops
         FoodShops,
         DrinkShops,
         Stalls,
@@ -191,6 +192,7 @@ namespace rct3::park
         /// The theme's number, as its overlay numbers it; none for items of no theme. Overlays that add to a theme
         /// give only this.
         std::optional<i32> style_index { };
+        std::optional<ovl::FlatRating> rating { };           ///< Rides placed whole: what they are rated from, where their file says
         ovl::animal::SpeciesCare care { };                   ///< Animals: what keeps their species well
         std::optional<ovl::animal::AnimalBreeding> breeding; ///< Animals: how their species breeds
         u16 placement = 0;                                   ///< How the item sits on the grid; zero for rides with a track
