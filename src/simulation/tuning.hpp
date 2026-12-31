@@ -213,7 +213,7 @@ namespace rct3::simulation::tuning
         units::Chance watch_chance { 0.3 }; ///< Of stopping at a sight passed
         units::Seconds watch { 15 };
         /// Measured from saves: a stall or toilet serves this many at once, each in a place of their own, and who finds all
-        /// taken goes without. On 17 parks one was seen full 111 times, and 6 times with one or more past that.
+        /// taken goes without. On 17 parks one was seen full 108 times, and 5 times with one past that.
         i32 places = 4;
         units::Seconds served { 13 }; ///< Measured from saves: how long a guest has their place at a stall, 10 to 16 by stall
         /// At a toilet or first aid, for a guest needing it fully. That it goes by the need is chosen by eye; at toilets it
