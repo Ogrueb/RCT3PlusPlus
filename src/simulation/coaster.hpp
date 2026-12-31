@@ -319,7 +319,8 @@ namespace rct3::simulation
         std::optional<f32> rolled_from; ///< Where it began to roll back, while it does
         /// Where along the track it stalled since its owner last took it (see `stalls_told`), a place at a time.
         std::optional<f32> stalled;
-        bool stalls_by_design = false;    ///< Its kind's trains crawl or roll back as a matter of course: never told as a stall
+        /// Its kind's trains crawl or roll back as a matter of course: never told as a stall, and sent on
+        bool stalls_by_design = false;
         bool held_up = false;             ///< Slowed behind the train in front since it last went faster than its station's speed: its stalls are not told
         bool slowing = false;             ///< Its front came onto the block brake run it is on with the block ahead clear: carried at the run's speed, and let go at it
         std::vector<f32> stalls_told { }; ///< The places it has stalled at, no two close, so a lap is not told again

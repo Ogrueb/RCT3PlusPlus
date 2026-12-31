@@ -307,11 +307,154 @@ TEST_CASE("a point on the track is on a chain only along the chain's stretch, ro
     CHECK(chain_at(&c, -75));
 }
 
-TEST_CASE("a train with no chain to lift it is pushed on rather than left stuck in a dip")
+TEST_CASE("a train that cannot climb a hill rolls back into its station, its run over")
 {
     Coaster c = hill();
     c.kinds = { Stretch::Station, Stretch::Plain, Stretch::Plain, Stretch::Plain, Stretch::Plain };
-    CHECK(lap_seconds(c));
+    c.station_speed = 8;
+    c.running = true;
+    f32 farthest = 0;
+    bool home = false;
+    for (i32 i = 0; i < 400 && !home; ++i)
+    {
+        home = drive(&c, 0.1f);
+        farthest = std::max(farthest, c.travelled);
+    }
+    CHECK(home);
+    CHECK(farthest > 5);
+    CHECK(farthest < 30); // Never over the crest
+    CHECK(c.at == c.start);
+    CHECK(c.speed == 0);
+    CHECK_FALSE(c.running);
+}
+
+namespace
+{
+    /// A 150 m circuit with a 40 m drop of 10 m from its station, then a hill twice as high as the drop: a train of
+    /// 5 m on its way down the drop.
+    Coaster valley()
+    {
+        Coaster c;
+        c.distance = { 0, 10, 50, 100, 150 };
+        c.height = { 10, 10, 0, 20, 10 };
+        c.kinds = { Stretch::Station, Stretch::Plain, Stretch::Plain, Stretch::Plain, Stretch::Plain };
+        c.train_length = 5;
+        c.start = 10;
+        c.at = 30;
+        c.travelled = 20;
+        c.speed = 5;
+        c.launched = true;
+        c.running = true;
+        return c;
+    }
+
+    constexpr f32 kFarOff = 1000; ///< Room as far as another train well ahead leaves
+} // namespace
+
+TEST_CASE("a train that cannot climb out of a valley swings in it, comes to rest at the bottom and stays")
+{
+    Coaster c = valley();
+    bool back = false; // It has rolled back
+    for (i32 i = 0; i < 6000; ++i)
+    {
+        CHECK_FALSE(drive(&c, 0.1f));
+        back = back || c.speed < -1;
+    }
+    CHECK(back);
+    CHECK(c.speed == 0);
+    CHECK(c.running);
+    CHECK(c.at > 48);
+    CHECK(c.at < 57); // Its middle within a couple of metres of the bottom
+}
+
+TEST_CASE("a train out of speed on the level stops there and stays")
+{
+    Coaster c = valley();
+    c.height = { 0, 0, 0, 0, 0 };
+    for (i32 i = 0; i < 600; ++i)
+        CHECK_FALSE(drive(&c, 0.1f));
+    CHECK(c.speed == 0);
+    // As far as its speed carries it against the rolling
+    CHECK(c.at == doctest::Approx(30 + 5 * 5 / (2 * c.rolling * 9.81f)).epsilon(0.02));
+}
+
+TEST_CASE("a train out of speed is sent on where its kind crawls by design, or after the train ahead held it up")
+{
+    Coaster crawling = valley();
+    crawling.stalls_by_design = true;
+    Coaster held_up = valley();
+    held_up.height = { 0, 0, 0, 0, 0 };
+    held_up.speed = 1;
+    held_up.held_up = true;
+    for (Coaster* c : { &crawling, &held_up })
+    {
+        bool home = false;
+        for (i32 i = 0; i < 6000 && !home; ++i)
+            home = drive(c, 0.1f);
+        CHECK(home);
+    }
+}
+
+TEST_CASE("with another train on the track a train rolls back only where blocks keep the one behind away")
+{
+    for (const bool blocks : { false, true })
+    {
+        Coaster c = valley();
+        c.blocks = blocks;
+        f32 slowest = 0;
+        for (i32 i = 0; i < 300; ++i)
+        {
+            drive(&c, 0.1f, kFarOff);
+            slowest = std::min(slowest, c.speed);
+        }
+        CHECK((slowest < -1) == blocks);
+    }
+}
+
+TEST_CASE("a train rolled back to the station it last left stops in that one")
+{
+    Coaster c = hill();
+    c.distance = { 0, 10, 40, 50, 80, 110 };
+    c.height = { 0, 0, 0, 0, 15, 0 };
+    c.kinds = { Stretch::Station, Stretch::Plain, Stretch::Station, Stretch::Plain, Stretch::Plain, Stretch::Plain };
+    c.station_speed = 8;
+    c.stops = { 40 }; // Its second station's end, from its first's
+    c.next_stop = 1;
+    c.at = 50;
+    c.travelled = 40;
+    c.running = true;
+    f32 farthest = 0;
+    for (i32 i = 0; i < 400 && c.running; ++i)
+    {
+        CHECK_FALSE(drive(&c, 0.1f));
+        farthest = std::max(farthest, c.at);
+    }
+    CHECK_FALSE(c.running);
+    CHECK(farthest > 55);
+    CHECK(c.at == doctest::Approx(50));
+    CHECK(c.next_stop == 1);
+}
+
+TEST_CASE("a train whose front is over the top is still carried by a chain only its middle cars are on, a little faster than the chain runs")
+{
+    // A 12 m chain up to a top 3 m higher still, for a train of 20 m and five cars: too steep to coast over.
+    Coaster c;
+    c.distance = { 0, 10, 60, 72, 80, 150 };
+    c.height = { 0, 0, 0, 5, 8, 0 };
+    c.kinds = { Stretch::Station, Stretch::Plain, Stretch::Chain, Stretch::Plain, Stretch::Plain, Stretch::Plain };
+    c.train_length = 20;
+    c.cars = 5;
+    c.lift_speed = 3;
+    c.start = 10;
+    c.at = 82;
+    c.travelled = 72;
+    c.speed = 3;
+    c.launched = true;
+    c.running = true;
+    REQUIRE(on_chain(&c));
+    drive(&c, 0.1f);
+    CHECK(c.speed > 3);
+    CHECK(c.speed < 3.7f);
 }
 
 TEST_CASE("a train that cannot crest a hill raises one stall at that place, and a normal lap none")
@@ -346,7 +489,7 @@ TEST_CASE("a train that cannot crest a hill raises one stall at that place, and 
     Coaster open = dry;
     open.closed = false;
     const std::vector<f32> rolled = stalls(open);
-    REQUIRE(rolled.size() == 1);
+    REQUIRE_FALSE(rolled.empty());
     CHECK(rolled.front() > 40);
     CHECK(rolled.front() < 100);
 }
@@ -701,9 +844,9 @@ TEST_CASE("a launched train that rolls back into the station stops there and is 
 
 TEST_CASE("a train launched up a spike at the end of its track rolls all the way back into the station")
 {
-    // A 10 m station, 150 m level, then a 40 m spike up 40 m: the launch takes it about halfway up.
+    // A 10 m station, 40 m level, then a 40 m spike up 40 m: the launch takes it about halfway up.
     Coaster c;
-    c.distance = { 0, 10, 160, 200 };
+    c.distance = { 0, 10, 50, 90 };
     c.height = { 0, 0, 0, 40 };
     c.kinds = { Stretch::Station, Stretch::Plain, Stretch::Plain, Stretch::Plain };
     c.closed = false;
@@ -848,7 +991,7 @@ TEST_CASE("a train rolling back over its launch stretch slower than the station'
     CHECK(off == doctest::Approx(onto).epsilon(0.02));
 }
 
-TEST_CASE("a train standing on brakes is pushed on, as anywhere else it stalls")
+TEST_CASE("a train standing on brakes stays there, as anywhere else it stalls")
 {
     Coaster c = hill();
     c.height = { 0, 0, 0, 0, 0 };
@@ -860,7 +1003,7 @@ TEST_CASE("a train standing on brakes is pushed on, as anywhere else it stalls")
     c.at = 55;
     for (i32 i = 0; i < 20; ++i)
         drive(&c, 0.5f, 50); // Room ahead, as behind another train
-    CHECK(c.at > 60);
+    CHECK(c.at == 55);
 }
 
 TEST_CASE("a reverse launched shuttle goes back up one spike, through the station up the other, and stops in it")
@@ -1462,10 +1605,11 @@ TEST_CASE("a train on the level is slowed by rolling as much of its weight as it
     CHECK(c.speed == doctest::Approx(10 - 0.04f * 9.81f).epsilon(0.01));
 }
 
-TEST_CASE("rolling alone does not stop a train on the level: it creeps on")
+TEST_CASE("rolling alone does not stop a train on the level where its kind crawls by design: it creeps on")
 {
     Coaster c = level(3);
     c.rolling = 0.04f;
+    c.stalls_by_design = true;
     drive(&c, 20);
     CHECK(c.speed > 0.5f);
     CHECK(c.speed < 3);

@@ -77,6 +77,7 @@
 #include "simulation/import_zoo.hpp"
 #include "simulation/item_setup.hpp"
 #include "simulation/park/campaigns.hpp"
+#include "simulation/ride_fit.hpp"
 #include "simulation/ride_walks.hpp"
 #include "simulation/rides.hpp"
 #include "simulation/slide_tuning.hpp"
@@ -1044,7 +1045,6 @@ namespace rct3::scene::park
             for (const rct3::park::object::ModelVertex& v : part.vertices)
                 train->car_bounds = train->car_bounds ? std::array { glm::min((*train->car_bounds)[0], v.position), glm::max((*train->car_bounds)[1], v.position) } : std::array { v.position, v.position };
         // shortcut: the train weighs its empty cars and links, upgrade with riders' weight.
-        train->stalls_by_design = rules != nullptr && rules->trains_stall_by_design();
         if (model->mass > 0 && mass.value > 0)
         {
             train->rolling = model->rolling;
@@ -1055,20 +1055,8 @@ namespace rct3::scene::park
             train->boost_pull *= train->mass.value / mass.value;
             train->mass = mass;
         }
-        if (rules != nullptr && rules->station_speed)
-            train->station_speed = rules->station_speed->value;
         if (rules != nullptr)
-        {
-            train->water_pace = rules->water_pace;
-            train->water_hold = rules->water_hold;
-            train->gravity = rules->gravity;
-            train->top_wait = rules->top_wait;
-            train->top_short = rules->top_short;
-            if (rules->launch_station_force > 0 && train->mass.value > 0)
-                train->home_brake = rules->launch_station_force * static_cast<f32>(train->cars) / train->mass.value;
-            if (rules->flow)
-                train->flow = simulation::Coaster::Flow { .speed = rules->flow->speed.value, .force = rules->flow->force, .hold = rules->flow->hold, .alone = rules->flow->alone };
-        }
+            simulation::fit_ride(train, rules);
     }
 
     void load_car_models(ParkScene* scene, const config::game::GameInstall* install, const rct3::park::ride::RideCars* cars)

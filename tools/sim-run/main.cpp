@@ -66,6 +66,7 @@
 #include "simulation/park/state.hpp"
 #include "simulation/parties.hpp"
 #include "simulation/ratings.hpp"
+#include "simulation/ride_fit.hpp"
 #include "simulation/rides.hpp"
 #include "simulation/staff/patrol.hpp"
 #include "simulation/stalls.hpp"
@@ -543,6 +544,8 @@ int main(int argc, char** argv)
                 coasters[ride_index]->opening = { slowest[0] + slowest[1] };
                 coasters[ride_index]->closing = { slowest[2] + slowest[3] };
             }
+            if (coasters[ride_index] && track_rules[ride_index])
+                simulation::fit_ride(&*coasters[ride_index], &*track_rules[ride_index]);
             courses[ride_index] = *course;
             const auto lap = coasters[ride_index] ? simulation::lap_seconds(*coasters[ride_index]) : std::nullopt;
             if (ride.stats.last_lap)

@@ -17,6 +17,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace rct3::ovl
@@ -128,10 +129,12 @@ namespace rct3::park::track
         /// whose track may stand at any height.
         std::optional<u32> most_height { };
         /// Its trains crawl, hang or roll back as a matter of course (slides and rafts in water, rides on lift towers,
-        /// kinds whose track is in several parts), so a train that all but stops on it is no fault of the track.
+        /// kinds whose track is in several parts, karts with an engine of their own), so a train that all but stops on
+        /// it is no fault of the track, and is sent on.
         [[nodiscard]] bool trains_stall_by_design() const
         {
-            return pool_ride || lapless_kind || lift_car.has_value() || may_be_split;
+            const bool karts = (modes & (1u << std::to_underlying(save::model::OperatingMode::Race))) != 0;
+            return pool_ride || lapless_kind || lift_car.has_value() || may_be_split || karts;
         }
     };
 

@@ -37,6 +37,7 @@ namespace rct3::simulation
         constexpr f32 kBuildUp = 3;                        ///< Passes a swinging train's pushes take to build up to full, and to die down
         constexpr f32 kBounce = 0.8f;                      ///< Each push back up a tower is this much of the one before
         constexpr units::Seconds kTopHold { 3 };           ///< A drop tower's train is held at the top
+        constexpr units::Pace kOverTheTop { 0.35f };       ///< A train whose front is off a chain, others of its cars still on it, runs at least this much faster than the chain. Measured in the original game: 0.1 to 0.7, its middle
         constexpr units::Acceleration kStationBrake { 3 }; ///< A station's brakes slow an arriving train by. Chosen by eye
         constexpr units::Pace kStationCreep { 0.5f };      ///< An arriving train is brought the last of the way in at. Chosen by eye
         constexpr units::Distance kStationRamp { 4 };      ///< Over its last this, a train rolling back into the station slows in step with the room left. Approximation: a reverse coaster coming home, watched in the original game
@@ -300,7 +301,12 @@ namespace rct3::simulation
 
     bool on_chain(const Coaster* c)
     {
-        return chain_at(c, c->at) || chain_at(c, c->at - c->train_length);
+        // Any of its cars: a chain between two crests can be shorter than the train.
+        const i32 cars = std::max(c->cars, 1);
+        for (i32 k = 0; k <= cars; ++k)
+            if (chain_at(c, c->at - c->train_length * static_cast<f32>(k) / static_cast<f32>(cars)))
+                return true;
+        return false;
     }
 
     bool fly(Flight* f, f32 seconds)
@@ -587,11 +593,12 @@ namespace rct3::simulation
 
             // 3. What it is on, and whether it stalled.
             const Stretch under = c->kinds[point_at(c, c->at)];
+            const bool sent_on = c->stalls_by_design || c->held_up;
             const bool chained = on_chain(c);
             // Its last time in, a shuttle's train is taken by the station's tyres as soon as either end is on it.
             const bool home = open && c->passed >= c->passes && (station_at(c->at) || station_at(c->at - c->train_length));
             // Rolling back to where it set off with its tail on the platform: the station takes it from there.
-            const bool backing_in = !open && two_ends(c) && c->launched && c->speed < 0 && c->travelled < c->train_length && station_at(c->at - c->train_length);
+            const bool backing_in = !open && c->launched && c->speed < 0 && off_platform() < c->train_length && station_at(c->at - c->train_length);
             // Told once for each place, and only on plain track the train is free to move on: brakes, launches and a
             // train held up by the one ahead are no fault of the track's shape.
             const auto stall_at = [&](f32 at) {
@@ -692,7 +699,7 @@ namespace rct3::simulation
                 const f32 losses = c->rolling * c->friction * grip + (c->mass.value > 0 ? c->drag / c->mass.value : 0) * c->speed * c->speed;
                 const f32 rolled = c->speed + downhill * dt;
                 f32 sped = rolled - std::copysign(losses, c->speed != 0 ? c->speed : downhill) * dt;
-                if (const f32 least = std::min(std::abs(rolled), kCoast.value); rolled * c->speed > 0 && std::abs(sped) < least)
+                if (const f32 least = std::min(std::abs(rolled), kCoast.value); sent_on && rolled * c->speed > 0 && std::abs(sped) < least)
                     sped = std::copysign(least, rolled);
                 // A piece's push takes the train no further than the edge of the speeds it pushes in, however long the
                 // step, so a hard one does not throw it past that edge and back.
@@ -708,7 +715,11 @@ namespace rct3::simulation
                     c->speed = std::max(c->speed - slide_tuning().wade_drag.value * dt, slide_tuning().wade.value);
                 // A shuttle's chain carries the train either way, the way it is going.
                 else if (chained)
-                    c->speed = open && c->speed < 0 ? std::min(c->speed, -c->lift_speed) : std::max(c->speed, c->lift_speed);
+                {
+                    // Once its front is over the top the cars still on the chain are pushed a little faster than it runs.
+                    const f32 pace = c->lift_speed + (c->speed >= 0 && !chain_at(c, c->at) ? kOverTheTop.value : 0.0f);
+                    c->speed = open && c->speed < 0 ? std::min(c->speed, -c->lift_speed) : std::max(c->speed, pace);
+                }
                 else if (home)
                     c->speed = std::copysign(c->station_speed, c->start - c->at);
                 else if (backing_in)
@@ -716,11 +727,11 @@ namespace rct3::simulation
                     // Braked to the station's speed, or carried up to it by the tyres; over the last few metres set to
                     // a speed falling with the room left, slowed to it at once or sped up to it by the tyres, to rest
                     // with its front where it set off.
-                    if (c->travelled > kStationRamp.value)
+                    if (off_platform() > kStationRamp.value)
                         c->speed = -c->speed > c->station_speed ? std::min(c->speed + c->home_brake * dt, -c->station_speed) : std::max(c->speed - kStationTyres.value * dt, -c->station_speed);
                     else
                     {
-                        const f32 eased = std::max(c->station_speed * std::clamp(c->travelled / kStationRamp.value, kStationLeast, 1.0f), kStationCreep.value);
+                        const f32 eased = std::max(c->station_speed * std::clamp(off_platform() / kStationRamp.value, kStationLeast, 1.0f), kStationCreep.value);
                         c->speed = -std::min(-c->speed > eased ? eased : -c->speed + kStationTyres.value * dt, eased);
                     }
                 }
@@ -750,9 +761,10 @@ namespace rct3::simulation
                 }
                 else
                 {
-                    // shortcut: a train stalled in a dip, or on brakes, is pushed on as if by tyres until it outruns
-                    // them, upgrade if valleys should roll it back for good. On a circuit one rolling back counts as
-                    // stalled; on a track with two ends rolling back is its way home to the station.
+                    // A train that cannot climb on rolls back, swings in its valley and stays there; one out of speed
+                    // on the level or on brakes stops there: measured in the original game. Two are pushed on instead, as if by
+                    // tyres: one of a kind that crawls by design, its engine or its water not modelled, and one the
+                    // train ahead held up. Rolling back counts as stalled for those, but not on a track with two ends.
                     const f32 pace = two_ends(c) ? std::abs(c->speed) : c->speed;
                     // A stall is all but stopped for a while without a break, the place being where it stopped.
                     const bool was_crawling = c->crawling > kStuck;
@@ -771,9 +783,10 @@ namespace rct3::simulation
                     // Setting off with its back still in the station, whatever the track past the platform, the station's
                     // tyres send it off at their speed at once rather than after a stall's wait: so too one that stopped
                     // a hair short of the platform's end and was only started by them before its front came off it.
-                    if (pace < c->station_speed && c->speed >= 0 && !open && !c->launched && !c->launch_speed && station_at(c->at - c->train_length))
+                    const bool setting_off = pace < c->station_speed && c->speed >= 0 && !open && !c->launched && !c->launch_speed && station_at(c->at - c->train_length);
+                    if (setting_off)
                         c->slow = std::max(c->slow, kStuck + units::Seconds { dt });
-                    if (c->slow > kStuck)
+                    if (c->slow > kStuck && (sent_on || setting_off))
                         c->speed = std::max(c->speed, c->station_speed);
                     if (pace > c->station_speed)
                     {
@@ -949,9 +962,12 @@ namespace rct3::simulation
             }
             if (c->capped && c->capped->held.value > 0 && !c->capped->let_go)
                 continue;
-            // shortcut: with other trains on the track a train never rolls back, as if held by anti-rollback
-            // dogs everywhere, so it cannot run into the one behind; upgrade when the train behind gives room too.
-            if (std::isfinite(room))
+            // On a ride with blocks the train behind is kept a block back, so a train that cannot climb on rolls back
+            // whether or not it is alone: measured in the original game.
+            // shortcut: without blocks, with other trains on the track, a train never rolls back, as if held by
+            // anti-rollback dogs everywhere, so it cannot run into the one behind; upgrade when the train behind gives
+            // room too.
+            if (std::isfinite(room) && (sent_on || !c->blocks))
                 c->speed = std::max(c->speed, 0.0f);
             f32 moved = c->speed * dt;
             if (moved > room)
@@ -1098,6 +1114,17 @@ namespace rct3::simulation
             if (c->next_stop < c->stops.size() && c->travelled >= c->stops[c->next_stop] - kArrived)
             {
                 c->travelled = c->stops[c->next_stop++];
+                c->at = wrap(c, c->start + c->travelled);
+                c->speed = 0;
+                c->slow = { };
+                c->launched = false;
+                c->running = false;
+                return false;
+            }
+            // Rolled back to a station further on than its first, it is back in that one and stops there.
+            if (c->next_stop > 0 && c->launched && off_platform() < 0)
+            {
+                c->travelled = c->stops[c->next_stop - 1];
                 c->at = wrap(c, c->start + c->travelled);
                 c->speed = 0;
                 c->slow = { };
