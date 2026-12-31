@@ -268,28 +268,21 @@ namespace rct3::simulation
         return true;
     }
 
-    bool rate_flat(SimWorld* world, entt::entity e, save::model::Ride* saved, const ovl::FlatRating* kind, std::optional<Ratings>* beyond)
+    bool rate_flat(SimWorld* world, entt::entity e, save::model::Ride* saved, const ovl::FlatRating* kind, units::Share scenery, std::optional<f32>* music)
     {
         const auto* cycle = world->registry.valid(e) ? world->registry.try_get<CycleRide>(e) : nullptr;
         // One rated by how long its round lasts waits until the park runs it, which gives that time.
         if (cycle == nullptr && kind->second != std::array<f32, 3> { })
             return false;
         const bool broken = (saved->base.flags & save::model::AttractionCommon::kBrokenDown) != 0;
-        const Ratings sum = flat_rating_sum(kind, saved->loop_count, { cycle != nullptr ? cycle_seconds(cycle) : 0 });
+        const Ratings sum = flat_rating_sum(kind, saved->loop_count, { cycle != nullptr ? cycle_seconds(cycle) : 0 }, scenery);
         const save::model::Assessment& had = saved->assessment;
         // Looked at while closed too, before the player changes what it is set to.
-        if (!*beyond)
-        {
-            *beyond = Ratings { };
-            if (had.valid)
-            {
-                const Ratings behind = flat_sum_behind(&world->ratings, { .excitement = had.excitement, .intensity = had.intensity, .nausea = had.nausea }, broken);
-                *beyond = Ratings { .excitement = behind.excitement - sum.excitement, .intensity = behind.intensity - sum.intensity, .nausea = behind.nausea - sum.nausea };
-            }
-        }
+        if (!*music)
+            *music = had.valid ? had.intensity - sum.intensity : 0;
         if (saved->base.state == save::model::AttractionState::Closed)
             return false;
-        const Ratings now = flat_ratings_shown(&world->ratings, { .excitement = sum.excitement + (*beyond)->excitement, .intensity = sum.intensity + (*beyond)->intensity, .nausea = sum.nausea + (*beyond)->nausea }, broken);
+        const Ratings now = flat_ratings_shown(&world->ratings, { .excitement = sum.excitement, .intensity = sum.intensity + **music, .nausea = sum.nausea }, broken);
         constexpr f32 kSame = 0.001f; // Rounding, not a change
         if (had.valid && std::abs(now.excitement - had.excitement) < kSame && std::abs(now.intensity - had.intensity) < kSame && std::abs(now.nausea - had.nausea) < kSame)
             return false;

@@ -96,6 +96,14 @@ namespace rct3::scene::park::frame
             scene->themes_judged = true;
         }
 
+        /// What the scenery around the flat ride at `index`, looked up already, now fills.
+        void look_at_ride_scenery(ParkScene* scene, usize index)
+        {
+            if (!scene->ride_scenery)
+                scene->ride_scenery = simulation::ride_scenery_kinds(loaded_items(&scene->build));
+            scene->flat_rated[index].scenery = simulation::scenery_filled(&scene->rides.rides[index], scene->objects, &*scene->ride_scenery);
+        }
+
         /// What the kind of the flat ride at `index` is rated from, once the build lists say.
         void look_up_flat_rating(ParkScene* scene, usize index)
         {
@@ -113,6 +121,7 @@ namespace rct3::scene::park::frame
             const auto found = std::ranges::find_if(items, [&](const rct3::park::BuildItem& i) { return i.kind == rct3::park::BuildKind::FlatRide && strings::equals_ignoring_case(i.symbol, name) && same_overlay(i.overlay, base.overlay_path); });
             if (found != items.end())
                 flat.kind = found->rating;
+            look_at_ride_scenery(scene, index);
         }
 
         /// Research, once the build lists say what each item is. It goes by the calendar, so that a calendar set on by
@@ -951,6 +960,10 @@ namespace rct3::scene::park::frame
             news.fences_worn = simulation::step_fence_wear(&scene->sim, &scene->enclosures, animal_ground, strength, { simulation::kTickSeconds }, &scene->park.messages);
             simulation::step_wild_birds(&scene->sim, birds, { simulation::kTickSeconds });
         });
+        // The scenery around one ride after another is looked at again, so new scenery counts within a few seconds.
+        if (!scene->flat_rated.empty())
+            if (const usize i = scene->sim.tick % scene->flat_rated.size(); i < scene->rides.rides.size() && scene->flat_rated[i].kind && !scene->rides.rides[i].base.demolished)
+                look_at_ride_scenery(scene, i);
         // A coaster's lap just run becomes its graphs, and its test results; a ride with no lap to measure is rated
         // once it is tested or open.
         for (usize i = 0; i < scene->rides.rides.size(); ++i)
@@ -965,7 +978,7 @@ namespace rct3::scene::park::frame
             if (!lapless)
                 changed = e != entt::null && simulation::take_lap(&scene->sim, e, &ride);
             else if (ParkScene::FlatRated* flat = i < scene->flat_rated.size() ? &scene->flat_rated[i] : nullptr; !ride.base.demolished && flat != nullptr && flat->kind)
-                changed = simulation::rate_flat(&scene->sim, e, &ride, &*flat->kind, &flat->beyond);
+                changed = simulation::rate_flat(&scene->sim, e, &ride, &*flat->kind, flat->scenery, &flat->music);
             else if (!ride.base.demolished && (ride.kind != save::model::RideKind::Flat || (flat != nullptr && flat->looked_up)))
                 changed = simulation::rate_unmeasured(&scene->sim, e, &ride);
             if (changed)

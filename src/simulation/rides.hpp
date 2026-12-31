@@ -252,11 +252,12 @@ namespace rct3::simulation
     /// rated now.
     bool rate_unmeasured(SimWorld* world, entt::entity ride, save::model::Ride* saved);
 
-    /// Rates the flat ride `saved` again from what its kind's file gives, `kind`, while it is tested or open, so its
-    /// circuits and breakdowns count. `beyond`: by how much the ratings its park came with are above what these give, for
-    /// what is not counted here (the scenery around it, its music); found the first time and kept from then on, by ride.
-    /// Its guests, `ride` (none while the park does not run it), then go by them too. Whether its ratings changed.
-    bool rate_flat(SimWorld* world, entt::entity ride, save::model::Ride* saved, const ovl::FlatRating* kind, std::optional<Ratings>* beyond);
+    /// Rates the flat ride `saved` again from what its kind's file gives, `kind`, and the share `scenery` that the
+    /// scenery around it fills, while it is tested or open, so its circuits, scenery and breakdowns count. `music`: by
+    /// how much the intensity its park came with is above what these give, which its music does; found the first time
+    /// and kept from then on, by ride. Its guests, `ride` (none while the park does not run it), then go by them too.
+    /// Whether its ratings changed.
+    bool rate_flat(SimWorld* world, entt::entity ride, save::model::Ride* saved, const ovl::FlatRating* kind, units::Share scenery, std::optional<f32>* music);
 
     /// One tick of the rides, in entity order: queues shuffle forward, riders get off, the next ones board, and
     /// trains and boats run. `weather` and `night` are the tick's, as the riders feel them. Times the phase on

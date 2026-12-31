@@ -70,11 +70,11 @@ TEST_CASE("the built-in model has a default family")
     CHECK(std::ranges::any_of(m.families, [](const RatingModel::Family& f) { return f.name == "default"; }));
 }
 
-TEST_CASE("a flat ride is rated from its kind's amounts, its circuits and its round")
+TEST_CASE("a flat ride is rated from its kind's amounts, its circuits, its round and its scenery")
 {
-    const rct3::ovl::FlatRating kind { .fixed = { 1, 2, 3 }, .circuit = { 0.5f, 0.25f, 0.125f }, .second = { 0.1f, 0, 0 } };
-    const Ratings sum = flat_rating_sum(&kind, 4, { 20 });
-    CHECK(sum.excitement == doctest::Approx(5));
+    const rct3::ovl::FlatRating kind { .fixed = { 1, 2, 3 }, .circuit = { 0.5f, 0.25f, 0.125f }, .second = { 0.1f, 0, 0 }, .scenery = { 2, 0, 0 } };
+    const Ratings sum = flat_rating_sum(&kind, 4, { 20 }, { 0.5f });
+    CHECK(sum.excitement == doctest::Approx(6));
     CHECK(sum.intensity == doctest::Approx(3));
     CHECK(sum.nausea == doctest::Approx(3.5));
 }
@@ -89,7 +89,4 @@ TEST_CASE("a flat ride shows half its excitement at each bound, and ten times it
     CHECK(shown.intensity == doctest::Approx(11));
     CHECK(shown.nausea == doctest::Approx(20));
     CHECK(flat_ratings_shown(&model, sum, false).nausea == doctest::Approx(2));
-    const Ratings behind = flat_sum_behind(&model, shown, true);
-    CHECK(behind.excitement == doctest::Approx(sum.excitement));
-    CHECK(behind.nausea == doctest::Approx(sum.nausea));
 }
