@@ -543,7 +543,7 @@ namespace rct3::simulation
                         swimmer->in_water = false;
                     }
                     else
-                        let_out(&r, &paths, guest, e, gesture);
+                        let_out(&r, &paths, guest, e, gesture, now);
                 }
                 usize seat = 0;
                 std::erase_if(riders, [&](entt::entity) { return off[seat++]; });
@@ -945,7 +945,7 @@ namespace rct3::simulation
                             const entt::entity guest = riders[seat];
                             if (!r.valid(guest))
                                 continue;
-                            let_out(&r, &paths, guest, e, std::nullopt);
+                            let_out(&r, &paths, guest, e, std::nullopt, now);
                             const Wreck& car = thrown[std::min(seat / seats, cars - 1)];
                             glm::vec3 velocity = car.velocity + glm::vec3(spread(), spread(), spread()) * crashes.scatter.value;
                             velocity.y = std::max(velocity.y, 0.0f);
@@ -1279,7 +1279,7 @@ namespace rct3::simulation
         return cycle.exit.or_else([&] { return r->get<Attraction>(ride).entrance; });
     }
 
-    void let_out(entt::registry* r, const PathNetwork* paths, entt::entity guest, entt::entity ride, std::optional<GestureKind> gesture)
+    void let_out(entt::registry* r, const PathNetwork* paths, entt::entity guest, entt::entity ride, std::optional<GestureKind> gesture, f32 now)
     {
         const NodeId out = *exit_of(r, ride, r->get<Errand>(guest).off);
         r->get<Errand>(guest) = after_ride(r, guest, ride);
@@ -1296,7 +1296,7 @@ namespace rct3::simulation
         if (gesture && random::chance(&dice, kTuning.gestures.chance.value))
             r->emplace_or_replace<Gesture>(guest, *gesture, kTuning.gestures.shown.value);
         if (r->get<Mood>(guest).nausea.value >= kTuning.sickness.sick.value && random::chance(&dice, kTuning.sickness.sick_after_ride.value))
-            be_sick(r, guest, out);
+            be_sick(r, guest, out, now);
     }
 
     RideReaction react(RideReaction now, Felt feel, TrainRun run, units::Share happiness, f32 over, Leanings leanings, CarPlace car, random::RandomState* dice, f32 dt)

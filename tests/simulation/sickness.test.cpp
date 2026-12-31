@@ -34,6 +34,30 @@ TEST_CASE("nausea fades, slower while the guest is still eating")
     CHECK(r.get<Mood>(eating).nausea.value > r.get<Mood>(fasting).nausea.value);
 }
 
+TEST_CASE("about half of those near someone being sick remark on it, and none farther off")
+{
+    Sandbox park;
+    park.path({ 0, 0 }, { 9, 0 });
+    auto& r = park.world().registry;
+    const auto sick = park.guest({ 0, 0 }, { .nausea = 0.9f });
+    std::vector<entt::entity> near;
+    std::vector<entt::entity> far;
+    for (i32 i = 0; i < 200; ++i)
+    {
+        near.push_back(park.guest({ 1, 0 }));
+        far.push_back(park.guest({ 5, 0 }));
+    }
+    const f32 happy = r.get<Mood>(near[0]).happiness.value;
+    be_sick(&r, sick, *park.world().paths.find({ 0, 0, 0 }), 0);
+    const auto saw = [&](entt::entity g) { return r.all_of<Thoughts>(g) && std::ranges::contains(r.get<Thoughts>(g).recent, ThoughtKind::SawSomeoneSick, &Thought::kind); };
+    const auto n = std::ranges::count_if(near, saw);
+    CHECK(n > 60);
+    CHECK(n < 140);
+    CHECK(std::ranges::none_of(far, saw));
+    CHECK(!saw(sick));
+    CHECK(r.get<Mood>(near[0]).happiness.value == happy);
+}
+
 TEST_CASE("guests keep off rides wilder than their stomachs take")
 {
     for (const f32 tolerance : { 0.1f, 0.9f })
