@@ -26,6 +26,19 @@ namespace rct3::simulation
         constexpr std::string_view kFallbackFamily = "default";
         constexpr std::array<std::string_view, 3> kRatingNames { "excitement", "intensity", "nausea" };
 
+        constexpr f32 kFlatKept = 0.5f;   ///< Measured from saves: share of a flat ride's excitement kept at each bound its intensity reaches
+        constexpr f32 kBrokenNausea = 10; ///< Measured from saves: how many times as high a flat ride's nausea is while broken down
+
+        /// Share of a flat ride's excitement left at `intensity`, by the bounds of `model`.
+        f32 excitement_kept(const RatingModel* model, f32 intensity)
+        {
+            f32 kept = 1;
+            for (const f32 bound : model->penalty_bounds)
+                if (intensity >= bound)
+                    kept *= kFlatKept;
+            return kept;
+        }
+
         std::optional<usize> feature_index(std::string_view name)
         {
             const auto at = std::ranges::find(kRatingFeatures, name);
@@ -142,6 +155,22 @@ namespace rct3::simulation
             if (r.intensity >= bound)
                 r.excitement *= model->penalty_keep;
         return r;
+    }
+
+    Ratings flat_rating_sum(const ovl::FlatRating* kind, i32 circuits, units::Seconds round)
+    {
+        const auto sum = [&](usize k) { return kind->fixed[k] + kind->circuit[k] * static_cast<f32>(circuits) + kind->second[k] * round.value; };
+        return { .excitement = sum(0), .intensity = sum(1), .nausea = sum(2) };
+    }
+
+    Ratings flat_ratings_shown(const RatingModel* model, Ratings sum, bool broken)
+    {
+        return { .excitement = std::max(sum.excitement, 0.0f) * excitement_kept(model, sum.intensity), .intensity = std::max(sum.intensity, 0.0f), .nausea = std::max(sum.nausea, 0.0f) * (broken ? kBrokenNausea : 1) };
+    }
+
+    Ratings flat_sum_behind(const RatingModel* model, Ratings shown, bool broken)
+    {
+        return { .excitement = shown.excitement / excitement_kept(model, shown.intensity), .intensity = shown.intensity, .nausea = shown.nausea / (broken ? kBrokenNausea : 1) };
     }
 
     std::optional<save::model::TestResults> test_lap(Coaster c, f32 most)

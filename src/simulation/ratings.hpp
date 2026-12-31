@@ -12,8 +12,10 @@
 #pragma once
 
 #include "core/types.hpp"
+#include "ovl/animated_ride.hpp"
 #include "save/model/rides.hpp"
 #include "simulation/coaster.hpp"
+#include "units/units.hpp"
 
 #include <algorithm>
 #include <array>
@@ -71,6 +73,16 @@ namespace rct3::simulation
 
     /// The ratings a test run of a ride of type `type` earns under `model`.
     [[nodiscard]] Ratings rate(const RatingModel* model, std::string_view type, const save::model::TestResults* test);
+
+    /// The ratings of a flat ride whose kind's file gives `kind`, set to `circuits` and `round` long, before
+    /// `flat_ratings_shown`.
+    [[nodiscard]] Ratings flat_rating_sum(const ovl::FlatRating* kind, i32 circuits, units::Seconds round);
+
+    /// What a flat ride with the ratings `sum` shows: excitement halved for each bound of `model` its intensity reaches, and
+    /// nausea ten times as high while it is `broken` down.
+    [[nodiscard]] Ratings flat_ratings_shown(const RatingModel* model, Ratings sum, bool broken);
+    /// The sum behind the ratings a flat ride shows: `flat_ratings_shown` in reverse.
+    [[nodiscard]] Ratings flat_sum_behind(const RatingModel* model, Ratings shown, bool broken);
 
     /// A test run of `coaster` from a standing start, as far as the model knows: speeds, time, length and the
     /// drops it goes down. Forces, air time and turns are left at nothing. Nothing if the train does not come

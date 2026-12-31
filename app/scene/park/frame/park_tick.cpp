@@ -96,6 +96,25 @@ namespace rct3::scene::park::frame
             scene->themes_judged = true;
         }
 
+        /// What the kind of the flat ride at `index` is rated from, once the build lists say.
+        void look_up_flat_rating(ParkScene* scene, usize index)
+        {
+            if (scene->flat_rated.size() <= index)
+                scene->flat_rated.resize(index + 1);
+            ParkScene::FlatRated& flat = scene->flat_rated[index];
+            if (flat.looked_up || (scene->build.items.valid() && !items_loaded(&scene->build)))
+                return;
+            flat.looked_up = true;
+            const save::model::AttractionCommon& base = scene->rides.rides[index].base;
+            // Saves keep overlays with either kind of slash.
+            const auto same_overlay = [](std::string_view x, std::string_view y) { return std::ranges::equal(x, y, [](char p, char q) { return strings::ascii_lower(p == '\\' ? '/' : p) == strings::ascii_lower(q == '\\' ? '/' : q); }); };
+            const std::string_view name = std::string_view(base.symbol).substr(0, base.symbol.find(':'));
+            const std::span<const rct3::park::BuildItem> items = loaded_items(&scene->build);
+            const auto found = std::ranges::find_if(items, [&](const rct3::park::BuildItem& i) { return i.kind == rct3::park::BuildKind::FlatRide && strings::equals_ignoring_case(i.symbol, name) && same_overlay(i.overlay, base.overlay_path); });
+            if (found != items.end())
+                flat.kind = found->rating;
+        }
+
         /// Research, once the build lists say what each item is. It goes by the calendar, so that a calendar set on by
         /// hand takes research with it.
         void advance_research(ParkScene* scene, const ui::InterfaceAssets* assets)
@@ -938,9 +957,17 @@ namespace rct3::scene::park::frame
         {
             save::model::Ride& ride = scene->rides.rides[i];
             const entt::entity e = i < scene->ride_entities.size() ? scene->ride_entities[i] : entt::null;
+            if (ride.kind == save::model::RideKind::Flat)
+                look_up_flat_rating(scene, i);
             // Rated too while no path reaches it yet and the park does not run it.
             const bool lapless = ride.kind == save::model::RideKind::Flat || (ride.kind == save::model::RideKind::Tracked && i < scene->track_rules.size() && rct3::park::track::rated_without_lap(&scene->track_rules[i], ride.mode));
-            const bool changed = lapless ? !ride.base.demolished && simulation::rate_unmeasured(&scene->sim, e, &ride) : e != entt::null && simulation::take_lap(&scene->sim, e, &ride);
+            bool changed = false;
+            if (!lapless)
+                changed = e != entt::null && simulation::take_lap(&scene->sim, e, &ride);
+            else if (ParkScene::FlatRated* flat = i < scene->flat_rated.size() ? &scene->flat_rated[i] : nullptr; !ride.base.demolished && flat != nullptr && flat->kind)
+                changed = simulation::rate_flat(&scene->sim, e, &ride, &*flat->kind, &flat->beyond);
+            else if (!ride.base.demolished && (ride.kind != save::model::RideKind::Flat || (flat != nullptr && flat->looked_up)))
+                changed = simulation::rate_unmeasured(&scene->sim, e, &ride);
             if (changed)
                 scene->info_after_actions = scene->info_after_actions || (scene->shown == rct3::park::AttractionRef::of(save::model::RideIndex { i }) && (scene->info_tab == ui::screens::info::AttractionTab::Tests || scene->info_tab == ui::screens::info::AttractionTab::Graphs));
         }

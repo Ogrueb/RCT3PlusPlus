@@ -253,6 +253,7 @@ namespace rct3::simulation::actions
             return;
         }
         ride.kind = save::model::RideKind::Flat;
+        ride.loop_count = 1;
         ride.base.symbol = std::format("{}:anr", item.symbol);
         // Its kind's name and a number, as the game names a new ride.
         ride.base.name = rct3::park::ride::numbered_name(world->rides.rides, ride.base.symbol);

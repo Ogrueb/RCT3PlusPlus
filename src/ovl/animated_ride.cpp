@@ -32,6 +32,58 @@ namespace rct3::ovl
             }
         }
 
+        /// The ratings in the lines that the ride block at `block` lists (see FlatRating).
+        std::optional<FlatRating> read_rating(const AddressSpace* space, const ReferenceIndex* refs, u32 block)
+        {
+            constexpr u32 kMostLines = 64; // Files have up to 9
+            constexpr u32 kEndCondition = 0;
+            constexpr u32 kLastCondition = 7;
+            constexpr u32 kAdd = 8;
+            const auto word = [&](u32 address) {
+                const auto r = ItemRecord::open(space, refs, address, 4);
+                return r ? r->read_u32(0) : 0;
+            };
+            const u32 list = word(block + 0x08);
+            FlatRating rating;
+            bool any = false;
+            bool conditional = false;
+            for (u32 i = 0; i < kMostLines; ++i)
+            {
+                const u32 line = list != 0 ? word(list + i * 4) : 0;
+                if (line == 0)
+                    break;
+                const u32 code = word(line);
+                if (code <= kLastCondition)
+                    conditional = code != kEndCondition;
+                if (code != kAdd || conditional)
+                    continue;
+                const auto r = ItemRecord::open(space, refs, line, 0x18);
+                if (!r)
+                    return std::nullopt;
+                std::array<f32, 3>* sum = nullptr;
+                switch (r->read_u32(0x10) & 0xFF'FFFF)
+                {
+                    case 0:
+                        sum = &rating.fixed;
+                        break;
+                    case 2:
+                        sum = &rating.circuit;
+                        break;
+                    case 4:
+                        sum = &rating.second;
+                        break;
+                    case 5: // shortcut: scenery around the ride is not counted yet
+                        continue;
+                    default:
+                        return std::nullopt;
+                }
+                for (usize k = 0; k < sum->size(); ++k)
+                    (*sum)[k] += r->real(0x04 + k * 4) * r->real(0x14);
+                any = true;
+            }
+            return any ? std::optional(rating) : std::nullopt;
+        }
+
     } // namespace
 
     std::vector<AnimatedRideItem> read_animated_rides(const Overlay* overlay, const Part* part)
@@ -66,6 +118,7 @@ namespace rct3::ovl
                 {
                     ride.guests = detail::read_ride_guests(&space, &refs, symbol.data + 0x2C);
                     ride.seating = detail::read_ride_seating(&space, &refs, symbol.data + 0x2C);
+                    ride.rating = read_rating(&space, &refs, symbol.data + 0x2C);
                 }
                 else
                 {
@@ -78,6 +131,7 @@ namespace rct3::ovl
                         {
                             ride.guests = detail::read_ride_guests(&space, &refs, symbol.data + at);
                             ride.seating = detail::read_ride_seating(&space, &refs, symbol.data + at);
+                            ride.rating = read_rating(&space, &refs, symbol.data + at);
                             break;
                         }
                     }
