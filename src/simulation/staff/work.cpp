@@ -82,6 +82,8 @@ namespace rct3::simulation::staff
         {
             constexpr f32 kSecondsPerWeek = kSecondsPerHour * save::model::GameClock::kUnitsPerWeek / park::kCalendarUnitsPerHour;
             auto& payroll = r.ctx().emplace<Payroll>();
+            if (!(payroll.week.value >= 0 && payroll.week.value < kSecondsPerWeek))
+                payroll.week.value = 0;
             for (payroll.week.value += dt; payroll.week.value >= kSecondsPerWeek; payroll.week.value -= kSecondsPerWeek)
                 for (const auto [e, staff] : r.view<const Staff>().each())
                     payroll.paid.value += staff.wage.value / 4;

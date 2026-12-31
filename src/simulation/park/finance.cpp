@@ -217,6 +217,8 @@ namespace rct3::simulation::park
             rate.customers_seen = a.customers;
         }
         auto& charges = r.ctx().emplace<Charges>();
+        if (!(charges.week.value >= 0 && charges.week.value < kWeekSeconds.value))
+            charges.week.value = 0;
         for (charges.week.value += kTickSeconds; charges.week.value >= kWeekSeconds.value; charges.week.value -= kWeekSeconds.value)
         {
             charges.interest += weekly_interest(charges.loan, charges.rate);
