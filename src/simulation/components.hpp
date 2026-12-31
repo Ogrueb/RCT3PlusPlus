@@ -139,6 +139,7 @@ namespace rct3::simulation
         StingyToppings = 59,   ///< Bought something that came without any of the extras it takes
         MassesOfToppings = 60, ///< Bought something that came with every extra it takes
         NotPaying = 27,        ///< Put off by a price over what it is worth to them
+        NotPayingItem = 162,   ///< At a stall, put off everything there they could have by prices over its worth
         NotPayingToilet = 44,  ///< Put off a toilet by a price over what their need makes it worth
         Sick = 20,
         VerySick = 21,

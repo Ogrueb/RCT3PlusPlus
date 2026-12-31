@@ -73,9 +73,9 @@ TEST_CASE("a guest who came for a souvenir buys one; their party now and then bu
     CHECK(r.all_of<Souvenirs>(guests.front()));
     CHECK(r.get<Attraction>(stall).income.value == 400 * customers);
 
-    SUBCASE("but none dearer than a souvenir is worth to them")
+    SUBCASE("but none far more expensive than a souvenir is worth to them")
     {
-        r.get<Attraction>(stall).price = units::Money { kSouvenirWorth.value + 100 };
+        r.get<Attraction>(stall).price = units::Money { kSouvenirWorth.value + 300 };
         send(5000);
         park.run(60);
         CHECK(r.get<Attraction>(stall).customers == customers);

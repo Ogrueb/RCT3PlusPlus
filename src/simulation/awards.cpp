@@ -75,7 +75,7 @@ namespace rct3::simulation
             case 7: // Most disappointing
             {
                 f32 let_down = 0;
-                for (const ThoughtKind thought : { NoPools, MoreRides, NotPaying, AttackedBySeagull, NotPayingToilet, RideNotSafe, PoolBad, Vandalism })
+                for (const ThoughtKind thought : { NoPools, MoreRides, NotPaying, NotPayingItem, AttackedBySeagull, NotPayingToilet, RideNotSafe, PoolBad, Vandalism })
                     let_down += share(thought);
                 return !had({ 3 }) && f->rating <= 500 && let_down > 0.25f;
             }
