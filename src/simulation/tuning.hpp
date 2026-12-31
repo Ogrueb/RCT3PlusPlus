@@ -36,7 +36,7 @@ namespace rct3::simulation::tuning
         units::PerSecond bladder = units::PerSecond::over({ 4080 }); ///< Fitted to saves, as thirst
         units::PerSecond tiring = units::PerSecond::over({ 3600 });  ///< Energy lost while walking about
         units::Share neutral { 0.5f };                               ///< Happiness guests settle back towards (simulation/guest_moods.hpp)
-        units::Share want { 0.55f };                                 ///< A need this high has a guest buy where their party goes; heat, sunburn or nausea this high sends them to a shop
+        units::Share want { 0.55f };                                 ///< A toilet's need this high has a guest use the one their party goes to; heat, sunburn or nausea this high sends them to a shop
         /// Measured from saves whose guests were each given needs at random: hunger or thirst this high in one of a
         /// party sends them all to a stall, and has the guest say so. Over four career parks, 0.69 to 0.74.
         units::Share seek { 0.7f };
@@ -218,9 +218,24 @@ namespace rct3::simulation::tuning
         units::PerSecond sight_cheer = units::PerSecond::over({ 300 }); ///< Happiness while watching
     };
 
+    /// Whether a guest at a stall with their party buys: never below `from`, always once `sure`, between them by a
+    /// chance that grows evenly.
+    struct Appetite
+    {
+        units::Share from { };
+        units::Chance at_first { };
+        units::Share sure { };
+    };
+
     /// Guests eating and drinking what they bought.
     struct Eating
     {
+        /// Measured from saves whose guests were each given needs at random, four career parks: of 2,400 at a stall two
+        /// bought below 0.40, both within 0.003 of it. Of those from 0.40 to 0.50 thirst, 67 of 88 had a drink, and all
+        /// 548 above. Of the hungry 41 of 110 ate at 0.40 to 0.50, 44 of 79 at 0.50 to 0.60 and 104 of 120 at 0.60 to 0.70.
+        /// That the chance of a drink grows evenly too is taken from the food.
+        Appetite food { .from = { 0.4f }, .at_first = { 0.25 }, .sure = { 0.7f } };
+        Appetite drink { .from = { 0.4f }, .at_first = { 0.5 }, .sure = { 0.5f } };
         u8 bites = 6;                 ///< Chosen by eye: in which a guest eats or drinks something up
         units::Seconds bite { 2.5f }; ///< Chosen by eye: between bites
         // Chosen by eye: over the stalls' usual prices in the saves, so only prices raised past them put guests off.
