@@ -1600,18 +1600,59 @@ TEST_CASE("a tower's car waits at the foot of its tower, its back where the trac
     CHECK(c->at == 5);
 }
 
-TEST_CASE("a shuttle along level track, as a tram's, runs no train yet")
+TEST_CASE("a shuttle along level track, as a tram's, runs its train between its stations")
 {
     using enum park::track::CourseKind;
     park::track::TrackCourse course;
     course.points = { { 0, 0, 0 }, { 0, 0, 5 }, { 0, 0, 45 }, { 0, 0, 50 } };
     course.distance = { 0, 5, 45, 50 };
-    course.kinds = { Station, Plain, Station, Plain };
+    course.kinds = { Station, Plain, Station, Station };
     course.closed = false;
     save::model::Ride ride;
     ride.mode = save::model::OperatingMode::Shuttle;
     ride.options.fixed_speed = units::Pace { 3 };
+    const auto c = simulation::coaster_of(&course, &ride);
+    REQUIRE(c);
+    CHECK(c->shuttle == simulation::Shuttle::Level);
+    CHECK(c->fixed_speed == 3);
+    CHECK(c->start == 5);
+
+    // With one station it has nowhere to go, and runs no train.
+    course.kinds = { Station, Plain, Plain, Plain };
     CHECK_FALSE(simulation::coaster_of(&course, &ride));
+}
+
+TEST_CASE("a level shuttle's train goes on the way the park kept it going, or stands where it stood")
+{
+    simulation::Coaster coaster;
+    coaster.distance = { 0, 10, 40, 50, 80, 90 };
+    coaster.height = { 0, 0, 0, 0, 0, 0 };
+    coaster.kinds = { simulation::Stretch::Station, simulation::Stretch::Plain, simulation::Stretch::Station, simulation::Stretch::Plain, simulation::Stretch::Station, simulation::Stretch::Station };
+    coaster.closed = false;
+    coaster.shuttle = simulation::Shuttle::Level;
+    coaster.train_length = 8;
+    coaster.start = 10;
+    coaster.at = 10;
+    coaster.stops = { 40, 80 };
+    coaster.fixed_speed = 4;
+    save::model::Ride ride;
+    ride.trains.push_back({ .distance = units::Distance { 65 }, .speed = units::Pace { 4 } });
+    const auto next_stop_of = [&] {
+        auto train = simulation::trains_of(&coaster, &ride).trains.front();
+        CHECK(train.running);
+        for (i32 i = 0; i < 4000 && train.running; ++i)
+            simulation::drive(&train, 0.05f);
+        return train.at;
+    };
+    CHECK(next_stop_of() == 90);
+    ride.trains[0].shuttle_direction = 1;
+    ride.trains[0].speed = units::Pace { -4 };
+    CHECK(next_stop_of() == 50);
+    ride.trains[0].distance = units::Distance { 50 };
+    ride.trains[0].speed = units::Pace { 0 };
+    const auto standing = simulation::trains_of(&coaster, &ride).trains.front();
+    CHECK_FALSE(standing.running);
+    CHECK(simulation::standing_at(&standing) == 1u);
 }
 
 TEST_CASE("a train a park kept standing at another station is set off from it as one that stopped there is")

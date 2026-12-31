@@ -447,9 +447,11 @@ namespace rct3::simulation::guests
                 if (ride.stops.empty() || fleet == nullptr || fleet->trains.empty() || !attraction.open || attraction.testing || (upkeep != nullptr && upkeep->broken))
                     continue;
                 const Coaster& track = fleet->trains.front();
-                const f32 length = track.length();
+                // A level shuttle's lap is out to its last station and back, its last results a run between two of them.
+                const bool level = track.shuttle == Shuttle::Level;
+                const f32 length = level ? 2 * (track.stops.empty() ? 0.0f : track.stops.back()) : track.length();
                 // Timed by its last lap, or by one driven now without stops when it has none.
-                const f32 lap = ride.run.value > 0 ? ride.run.value : lap_seconds(track).value_or(0);
+                const f32 lap = ride.run.value > 0 && !level ? ride.run.value : lap_seconds(track).value_or(0);
                 if (length <= 0 || lap <= 0 || track.stops.size() != ride.stops.size())
                     continue;
                 const f32 pace = kTuning.walking.speed[2].value / paths.tile_size;
@@ -459,8 +461,9 @@ namespace rct3::simulation::guests
                     // The wait: the queue ahead at the rate the ride takes riders, or a load at a time by laps
                     // before it has a rate.
                     const f32 wait = ride.per_hour > 0 ? static_cast<f32>(queue.size()) * units::kHour.value / ride.per_hour : static_cast<f32>(queue.size() / std::max<u32>(ride.capacity, 1)) * lap;
-                    // How far on round the track from this station each is.
-                    const auto ahead = [&](usize k) { return std::fmod((k == 0 ? 0 : track.stops[k - 1]) - (from == 0 ? 0 : track.stops[from - 1]) + length, length); };
+                    // How far on round the track from this station each is; on a level shuttle, along it either way.
+                    const auto along_from = [&](usize k) { return (k == 0 ? 0 : track.stops[k - 1]) - (from == 0 ? 0 : track.stops[from - 1]); };
+                    const auto ahead = [&](usize k) { return level ? std::abs(along_from(k)) : std::fmod(along_from(k) + length, length); };
                     for (usize to = 0; to <= ride.stops.size(); ++to)
                     {
                         if (to == from || (to > 0 && !ride.stops[to - 1].exit))
@@ -469,7 +472,7 @@ namespace rct3::simulation::guests
                         // Stations passed on the way, where the train stands too.
                         usize passed = 0;
                         for (usize k = 0; k <= ride.stops.size(); ++k)
-                            passed += k != from && ahead(k) < along;
+                            passed += k != from && ahead(k) < along && (!level || (along_from(k) > 0) == (along_from(to) > 0));
                         const f32 seconds = kTuning.transport.boarding.value + wait + lap * along / length + kTuning.transport.dwell.value * static_cast<f32>(passed);
                         // A station with no way in or out takes no one across.
                         const std::optional<NodeId> in = entrance_of(&r, e, from);

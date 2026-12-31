@@ -16,8 +16,9 @@
 // wall's friction; swung up past the rims of an open trough it flies out and crashes, while a tube holds it in. The
 // numbers slides ride by are data (slide_tuning.hpp). On a shuttle the train runs back and forth between the
 // track's ends, counting its passes through the station. A train that runs off either end of a track with two
-// ends, a shuttle's or an unfinished circuit's, crashes; a launched tower's stops at its top and falls. A tower's car ridden up and down is carried up and back at
-// the ride's speed (tower_car.hpp). The speeds are the ride's own, as its park keeps them.
+// ends, a shuttle's or an unfinished circuit's, crashes; a launched tower's stops at its top and falls. A tower's
+// car ridden up and down is carried up and back at the ride's speed (tower_car.hpp), and a level shuttle's train goes
+// from station to station and back at it (level_shuttle.hpp). The speeds are the ride's own, as its park keeps them.
 //
 // Units are metres and seconds.
 #pragma once
@@ -139,6 +140,7 @@ namespace rct3::simulation
         Drop,    ///< As a tower, but held at the top of its first climb before it falls
         /// Carried up its tower at the ride's speed and back down, waiting at the top or stopping at a station there
         UpAndDown,
+        Level, ///< Along level track at the ride's speed, stopping at each station on the way out and on the way back
     };
 
     /// How a pool slide's car rides its trough or tube, as its car file has it: a turn swings it up the wall, gravity

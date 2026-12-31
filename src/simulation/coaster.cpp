@@ -4,6 +4,7 @@
 #include "core/types.hpp"
 #include "math/portable.hpp"
 #include "physics/body.hpp"
+#include "simulation/level_shuttle.hpp"
 #include "simulation/slide_tuning.hpp"
 #include "simulation/tower_car.hpp"
 #include "simulation/tuning.hpp"
@@ -438,6 +439,8 @@ namespace rct3::simulation
         // A tower's car ridden up and down is carried, not driven.
         if (c->shuttle == Shuttle::UpAndDown)
             return drive_up_and_down(c, seconds);
+        if (c->shuttle == Shuttle::Level)
+            return drive_level_shuttle(c, seconds);
 
         // How far on round the track `to` is from `from`.
         const auto ahead_of = [&](f32 from, f32 to) { return std::fmod(std::fmod(to - from, c->length()) + c->length(), c->length()); };
@@ -482,6 +485,7 @@ namespace rct3::simulation
                     return full * math::pow(kBounce, k);
                 case Shuttle::None:
                 case Shuttle::UpAndDown:
+                case Shuttle::Level:
                     break;
             }
             return 0.0f;
@@ -1204,7 +1208,10 @@ namespace rct3::simulation
 
     std::optional<f32> lap_seconds(Coaster c, f32 most)
     {
-        c.stops.clear();
+        // A level shuttle runs from stop to stop: without them it has nowhere to turn back.
+        const bool level = c.shuttle == Shuttle::Level;
+        if (!level)
+            c.stops.clear();
         c.next_stop = 0;
         c.passed = 0;
         c.running = true;
@@ -1219,6 +1226,7 @@ namespace rct3::simulation
             lower_carriages(&c, carriages, kTick);
             if (drive(&c, kTick, std::numeric_limits<f32>::infinity(), carriages))
                 return t;
+            c.running = c.running || (level && !c.crashed);
         }
         return std::nullopt;
     }

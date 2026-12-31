@@ -1131,18 +1131,26 @@ namespace rct3::simulation
                     break;
                 case Shuttle:
                 case UpAndDown:
-                    // An elevator or an observation tower: its car is carried up the tower and back down.
-                    // shortcut: a shuttle along level track, as a tram's, stands still; upgrade with stops both ways
-                    // at every station.
-                    if (ride->mode == Shuttle && course->points.back().y - course->points.front().y < 0.5f * course->distance.back())
-                        return std::nullopt;
+                    // An elevator or an observation tower: its car is carried up the tower and back down. Along level
+                    // track, as a tram's, the train runs to its other stations and back; with one station only it
+                    // stands there, as in the original game.
                     c.shuttle = Shuttle::UpAndDown;
-                    c.passes = 1; // Up once and back
+                    if (ride->mode == Shuttle && course->points.back().y - course->points.front().y < 0.5f * course->distance.back())
+                    {
+                        using rct3::park::track::CourseKind;
+                        usize stations = 0;
+                        for (usize i = 0; i < course->kinds.size(); ++i)
+                            stations += course->kinds[i] == CourseKind::Station && (i == 0 || course->kinds[i - 1] != CourseKind::Station);
+                        if (stations < 2)
+                            return std::nullopt;
+                        c.shuttle = Shuttle::Level;
+                    }
+                    c.passes = 1; // Up, or out, once and back
                     break;
                 default:
                     return std::nullopt;
             }
-            if (c.shuttle != Shuttle::None && c.shuttle != Shuttle::UpAndDown && ride->mode != ReverseCableLiftHill && !launch_of(ride))
+            if (c.shuttle != Shuttle::None && c.shuttle != Shuttle::UpAndDown && c.shuttle != Shuttle::Level && ride->mode != ReverseCableLiftHill && !launch_of(ride))
                 return std::nullopt;
         }
         else
@@ -1205,7 +1213,7 @@ namespace rct3::simulation
         c.lift_speed = ride->options.lift_speed.value;
         // shortcut: stations push at the lift speed, upgrade when the station's own speed is read.
         c.station_speed = ride->options.lift_speed.value;
-        if (ride->options.fixed_speed > units::Pace { } && (c.shuttle == Shuttle::None || c.shuttle == Shuttle::UpAndDown))
+        if (ride->options.fixed_speed > units::Pace { } && (c.shuttle == Shuttle::None || c.shuttle == Shuttle::UpAndDown || c.shuttle == Shuttle::Level))
             c.fixed_speed = ride->options.fixed_speed->value;
         c.launch_speed = launch_of(ride);
         c.blocks = ride->options.block_sectioned;
@@ -1259,8 +1267,9 @@ namespace rct3::simulation
             const f32 length = train.length();
             if (coaster->shuttle != Shuttle::None)
             {
-                // shortcut: a shuttle runs its first train only, and one saved away from the station heads back to it
-                // on its next pass, upgrade if a park keeps more than one or its passes.
+                // A shuttle runs one train: the original game puts a level one asked for two back to one.
+                // shortcut: one saved away from the station heads back to it on its next pass, upgrade if a park keeps
+                // its passes.
                 train.at = std::clamp(saved.distance.value, std::min(train.train_length, length), length);
                 train.travelled = std::abs(train.at - train.start);
                 train.running = train.travelled > 0.5f;
@@ -1268,6 +1277,25 @@ namespace rct3::simulation
                 train.travelled = train.running ? train.travelled : 0;
                 train.passed = train.running ? train.passes : 0;
                 train.speed = train.running ? saved.speed.value : 0;
+                // A level shuttle's goes on the way it was going, or stands at the station it stood at.
+                if (coaster->shuttle == Shuttle::Level && train.running)
+                {
+                    constexpr f32 kAtStop = 0.5f; // Metres off a stop that still count as standing at it
+                    constexpr f32 kStill = 0.1f;  // Metres a second that still count as standing
+                    const bool back = saved.shuttle_direction != 0;
+                    const usize behind = static_cast<usize>(std::ranges::count_if(train.stops, [&](f32 stop) { return stop < train.travelled; }));
+                    train.passed = back ? train.passes : 0;
+                    train.next_stop = std::min(back ? behind + 1 : behind, train.stops.size());
+                    if (const auto stop = std::ranges::find_if(train.stops, [&](f32 s) { return std::abs(s - train.travelled) < kAtStop; }); stop != train.stops.end() && std::abs(train.speed) < kStill)
+                    {
+                        train.next_stop = static_cast<usize>(stop - train.stops.begin()) + 1;
+                        train.passed = back || train.next_stop == train.stops.size() ? train.passes : 0;
+                        train.travelled = *stop;
+                        train.at = train.start + *stop;
+                        train.speed = 0;
+                        train.running = false;
+                    }
+                }
                 out.trains.push_back(train);
                 break;
             }
@@ -1759,10 +1787,11 @@ namespace rct3::simulation
             // stops at each all the same). Each station is the run of station track nearest its entrance.
             // shortcut: an open ride whose kind needs no doors at every station stops empty at one without them,
             // where the game's runs past; upgrade if such a tracked ride turns up.
-            // An elevator's car stops at the station at the top of its tower the same way, on its way up.
-            // shortcut: its car sets off from the station at the tower's foot, whichever the park numbers first; upgrade
-            // if a park numbers the top one first.
-            const bool up_and_down = stopping && stopping->shuttle == Shuttle::UpAndDown;
+            // An elevator's car stops at the station at the top of its tower the same way, on its way up, and a level
+            // shuttle's train at each on its way out and back.
+            // shortcut: these set off from the station at the tower's foot or the track's start, whichever the park
+            // numbers first; upgrade if a park numbers another one first.
+            const bool up_and_down = stopping && (stopping->shuttle == Shuttle::UpAndDown || stopping->shuttle == Shuttle::Level);
             if (stopping && (up_and_down || (stopping->shuttle == Shuttle::None && stopping->closed)) && stopping->points.size() == stopping->kinds.size())
             {
                 struct Run
