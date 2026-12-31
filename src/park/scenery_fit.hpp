@@ -31,4 +31,12 @@ namespace rct3::park
     /// park, a path of `paths` in the way.
     [[nodiscard]] ride::SiteProblem scenery_problem(std::span<const save::model::PlacedObject> placed, const object::ObjectModels* models, const path::SolidTiles* room, std::span<const save::model::PathTile> paths, const save::model::TerrainGrid* grid, FitRules rules);
 
+    /// Where a scenario bans high construction, the height no item's top may pass, over the map's zero rather than
+    /// the ground, so nothing can be placed on a hill that high. Measured in the original by raising an item of 4 levels and
+    /// one of 5: the first went up to 12, the second to 11. It does not limit rides, stalls and track there.
+    inline constexpr i32 kHeightBan = 16;
+
+    /// Whether one of the scenery items `placed` rises past kHeightBan.
+    [[nodiscard]] bool passes_height_ban(std::span<const save::model::PlacedObject> placed, const object::ObjectModels* models, const save::model::TerrainGrid* grid);
+
 } // namespace rct3::park

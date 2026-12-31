@@ -301,11 +301,10 @@ namespace rct3::ui::screens::management
                 page->note = text(strings, "FinancialSummary_EntranceFee_CannotBeChanged_TT");
 
             const bool open = m != nullptr && m->park.flags.has(save::model::ParkFlag::Open);
-            const bool for_sale = m != nullptr && !m->park.flags.has(save::model::ParkFlag::LandPurchaseLocked);
             page->buttons.push_back({ open ? "Attraction_General_Open" : "Attraction_General_Closed", { }, text(strings, "Park_OpenCloseHelp"), m != nullptr, { { "Attraction_Button_Open", text(strings, "TT_AttractionDialogIconOpenButton") }, { "Attraction_Button_Closed", text(strings, "TT_AttractionDialogIconClosedButton") } } });
             page->buttons.push_back({ "ParkInfoIcon_PointCameraAtEntrance", { }, text(strings, "Park_CentreViewHelp"), true });
-            page->buttons.push_back({ "ParkInfoIcon_BuyLand", { }, text(strings, "Park_BuyLandHelp"), for_sale });
-            page->buttons.push_back({ "ParkInfoIcon_BuyConstructionRites", { }, text(strings, "Park_BuyConstructionRitesHelp"), for_sale });
+            page->buttons.push_back({ "ParkInfoIcon_BuyLand", { }, text(strings, "Park_BuyLandHelp"), m != nullptr });
+            page->buttons.push_back({ "ParkInfoIcon_BuyConstructionRites", { }, text(strings, "Park_BuyConstructionRitesHelp"), m != nullptr });
             std::u16string broken = whole(f->broken_items);
             if (f->broken_items > 0)
                 broken += u" (" + money(units, f->replace_cost) + u")";
@@ -1304,12 +1303,16 @@ namespace rct3::ui::screens::management
         return kFinanceTabs.at(std::min(tab, kFinanceTabs.size() - 1)).page;
     }
 
-    std::vector<ManagementTab> management_tabs(ManagementTopic topic, const StringTable* strings, const info::InfoUnits* units)
+    std::vector<ManagementTab> management_tabs(ManagementTopic topic, const ManagementFacts* facts, const StringTable* strings, const info::InfoUnits* units)
     {
         switch (topic)
         {
             case ManagementTopic::ParkOperations:
-                return tabs(&kParkTabs, strings);
+            {
+                std::vector<ManagementTab> park = tabs(&kParkTabs, strings);
+                park[kCampaignsTab].offered = facts->park == nullptr || !facts->park->park.flags.has(save::model::ParkFlag::MarketingBanned);
+                return park;
+            }
             case ManagementTopic::Finances:
                 return units->original_finances ? tabs(&kOriginalFinanceTabs, strings) : tabs(&kFinanceTabs, strings);
             case ManagementTopic::Guests:

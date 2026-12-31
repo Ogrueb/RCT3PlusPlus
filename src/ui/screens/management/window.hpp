@@ -81,6 +81,7 @@ namespace rct3::ui::screens::management
     {
         std::string icon;
         std::u16string name;
+        bool offered = true; ///< When false, the tab keeps its number but has no button and takes no space
     };
 
     /// A button under a page: a picture or a text, and its help. A button with choices fans them out beside

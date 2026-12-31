@@ -66,6 +66,21 @@ TEST_CASE("picking a tab opens it and reports it once")
     CHECK_FALSE(f.window->take_tab());
 }
 
+TEST_CASE("a tab that is not offered has no button and leaves no gap, and the others keep their numbers")
+{
+    Desktop desktop;
+    const auto style = game_skins::management_window_style(&builtin_palette());
+    std::vector<ManagementTab> tabs { { "IconA", u"Lists" }, { "IconB", u"Sums", false }, { "IconC", u"Graphs" } };
+    auto& window = desktop.root().add<ManagementWindow>("window", &style, *build_management_window(&rct3::ui::builtin_layout(), &builtin_palette()), 400, 300, std::move(tabs), 0);
+    desktop.layout({ 0, 0, 1024, 768 });
+    desktop.update({ });
+    CHECK_FALSE(window.tab_button(1).visible);
+    CHECK(window.tab_button(2).rect().x0 - window.tab_button(0).rect().x0 < window.tab_button(0).rect().width() + 1);
+    window.tab_button(2).click();
+    desktop.update({ });
+    CHECK(window.tab() == 2);
+}
+
 TEST_CASE("a page without columns has no table")
 {
     Fixture f;

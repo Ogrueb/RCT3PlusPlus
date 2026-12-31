@@ -628,7 +628,10 @@ namespace rct3::park::object
         model.sway = visual->sway;
         model.support_group = item->group;
         if (!item->squares.empty())
+        {
             model.lowest_level = std::ranges::min(item->squares, { }, &ovl::SceneryItemSquare::min_height).min_height;
+            model.top_level = std::ranges::max(item->squares, { }, &ovl::SceneryItemSquare::max_height).max_height;
+        }
         model.supports = support::support_footprint(item);
         if (item->squares.size() == static_cast<usize>(model.squares[0]) * static_cast<usize>(model.squares[1]))
         {

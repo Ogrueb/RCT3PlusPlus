@@ -41,6 +41,7 @@ namespace rct3::park::path
             FootpathBuilder b;
             b.cut_into_ground = from->cut_into_ground;
             b.queue = from->queue;
+            b.ceiling = from->ceiling;
             b.on_slope = node->on_slope;
             b.heading = node->heading;
             b.start = node->started ? node->spot : *from->start;

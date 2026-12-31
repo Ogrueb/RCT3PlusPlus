@@ -114,6 +114,12 @@ namespace rct3::scene
         /// The scatter tab's help, by brush: what it does now and what a press makes it do.
         constexpr std::array<std::string_view, 3> kScatterHelp { "Rct3pp_ScatterOff", "Rct3pp_ScatterDense", "Rct3pp_ScatterSparse" };
 
+        /// Whether the scenario bans building scenery as high as `o` rises.
+        bool too_high(const park::ParkScene* scene, const save::model::PlacedObject* o)
+        {
+            return scene->park_model.park.flags.has(save::model::ParkFlag::HighConstructionBanned) && rct3::park::passes_height_ban(std::span(o, 1), &scene->models, &scene->grid);
+        }
+
         /// The rules scenery is placed by: a sandbox's or a park's.
         rct3::park::FitRules fit_rules(const ParkGame* game)
         {
@@ -603,7 +609,7 @@ namespace rct3::scene
                 if (auto status = panel->find_as<ui::widgets::Label>("body/status_label"); status && !scenery)
                 {
                     using enum rct3::park::ride::SiteProblem;
-                    const std::string_view why = p.problem == NotOwned ? "PlaceObject_NotOwned" : p.problem == IntoGround ? "PlaceObject_IntersectsGround" : p.problem == OffWater ? "PlaceObject_MustBeOnWater" : p.problem != None ? "PlaceObject_Intersects" : !p.affordable ? "PlaceObject_NotEnoughMoney" : "";
+                    const std::string_view why = p.problem == NotOwned ? "PlaceObject_NotOwned" : p.problem == IntoGround ? "PlaceObject_IntersectsGround" : p.problem == TooHigh ? "PlaceObject_TooHigh" : p.problem == OffWater ? "PlaceObject_MustBeOnWater" : p.problem != None ? "PlaceObject_Intersects" : !p.affordable ? "PlaceObject_NotEnoughMoney" : "";
                     if (const std::u16string_view words = why.empty() ? std::u16string_view { } : assets->strings->get(why); status->text != words)
                         status->text = words;
                 }
@@ -761,7 +767,7 @@ namespace rct3::scene
                 p.ground = spot->raised ? rct3::park::ride::ride_site({ spot->tile.col, spot->tile.row }, squares, { }, &scene->grid).height : spot->height;
                 p.absolute = spot->raised;
                 const save::model::PlacedObject o = *ghost_object(&p);
-                p.problem = fit_rules(&scene->game) == rct3::park::FitRules::Park && !rct3::park::object::on_owned_land(&o, squares, &scene->grid) ? rct3::park::ride::SiteProblem::NotOwned : spot->refused || rct3::park::path::furniture_taken(scene->objects, &scene->models, &o, positioning) ? rct3::park::ride::SiteProblem::Blocked : rct3::park::ride::SiteProblem::None;
+                p.problem = fit_rules(&scene->game) == rct3::park::FitRules::Park && !rct3::park::object::on_owned_land(&o, squares, &scene->grid) ? rct3::park::ride::SiteProblem::NotOwned : spot->refused || rct3::park::path::furniture_taken(scene->objects, &scene->models, &o, positioning) ? rct3::park::ride::SiteProblem::Blocked : too_high(scene, &o) ? rct3::park::ride::SiteProblem::TooHigh : rct3::park::ride::SiteProblem::None;
                 p.affordable = !scene->park.cash || *scene->park.cash >= p.item->price;
                 show_ghost();
                 return;
@@ -799,6 +805,8 @@ namespace rct3::scene
                 const rct3::park::ride::SiteProblem fit = rct3::park::scenery_problem(std::span(&o, 1), &scene->models, &p.scenery_room, scene->footpaths.paths, &scene->grid, fit_rules(&scene->game));
                 if (fit != rct3::park::ride::SiteProblem::NotOwned && p.item->kind == rct3::park::BuildKind::Shelter && !rct3::park::enclosure_under(&scene->enclosures, { p.site->col, p.site->row }, p.site->span))
                     return rct3::park::ride::SiteProblem::OffEnclosure;
+                if (fit == rct3::park::ride::SiteProblem::None && too_high(scene, &o))
+                    return rct3::park::ride::SiteProblem::TooHigh;
                 return fit;
             };
             p.problem = problem();
@@ -830,7 +838,7 @@ namespace rct3::scene
             p.levelling_cost = rct3::park::ground::cuts_cost(&p.levelling, &scene->grid);
             p.affordable = !scene->park.cash || *scene->park.cash >= p.item->price + p.levelling_cost;
             const bool runs = p.item->kind == rct3::park::BuildKind::Scenery && !p.moving && !p.absolute && !input.shift && !input.over_interface;
-            const auto fits = [&](const save::model::PlacedObject& o) { return rct3::park::scenery_problem(std::span(&o, 1), &scene->models, &p.scenery_room, scene->footpaths.paths, &scene->grid, fit_rules(&scene->game)) == rct3::park::ride::SiteProblem::None; };
+            const auto fits = [&](const save::model::PlacedObject& o) { return rct3::park::scenery_problem(std::span(&o, 1), &scene->models, &p.scenery_room, scene->footpaths.paths, &scene->grid, fit_rules(&scene->game)) == rct3::park::ride::SiteProblem::None && !too_high(scene, &o); };
             // While the button is held the scatter brush puts an item a frame at a random spot round the pointer, in
             // a random turn, where it fits.
             if (p.scatter != rct3::park::Scatter::Off && runs && input.down && hit)

@@ -212,6 +212,12 @@ namespace rct3::ui::screens::park_view
         leave.tooltip = strings_.get(career ? kCareerHelp : kQuitHelp);
     }
 
+    void ToolRow::set_banned(ParkTool tool, std::string_view why)
+    {
+        button(tool).enabled = false;
+        button(tool).tooltip = strings_.get(why);
+    }
+
     void ToolRow::update(const UpdateContext&)
     {
         if (rect() != placed_for_)

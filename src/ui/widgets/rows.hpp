@@ -65,7 +65,7 @@ namespace rct3::ui::widgets
         }
         [[nodiscard]] std::optional<usize> field(std::string_view name) const;
 
-        /// Places the rows; update() does it each frame, for a row whose group changed.
+        /// Places the rows, a hidden one taking no space; update() does it each frame, for a row whose group changed.
         void place();
         void update(const UpdateContext& context) override;
 
