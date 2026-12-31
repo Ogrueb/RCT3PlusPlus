@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <ranges>
@@ -56,6 +57,15 @@ namespace rct3::simulation::guests
             ByChoice,
             WithParty,
         };
+
+        /// Whether a guest this hungry or thirsty has something now that they are at a stall.
+        bool fancies(Dice* dice, tuning::Appetite appetite, f32 need)
+        {
+            if (need < appetite.from.value || need >= appetite.sure.value)
+                return need >= appetite.sure.value;
+            const f64 along = (need - appetite.from.value) / (appetite.sure.value - appetite.from.value);
+            return random::chance(&dice->state, std::lerp(appetite.at_first.value, 1.0, along));
+        }
 
         /// Whether `guest` bought something at stall `at`, from their own cash: a party pays together only for rides.
         bool buy(entt::registry* registry, entt::entity guest, entt::entity at, const Shop* shop, Came came, Weather weather, f32 now)
@@ -94,8 +104,9 @@ namespace rct3::simulation::guests
                 think(&r, guest, ThoughtKind::HaventFinished, at, now);
                 return false;
             }
+            const tuning::Appetite& appetite = shop->product == Product::Food ? kTuning.eating.food : kTuning.eating.drink;
             const bool cools = shop->serve == Serve::Cold && mood.heat.value >= kTuning.needs.want.value;
-            if (!chose && !cools && !souvenir && (umbrella ? !weather.rain || r.all_of<Umbrella>(guest) : cream ? mood.sunburn.value < kTuning.needs.want.value || r.all_of<SunCream>(guest) : need != nullptr ? *need < kTuning.needs.want.value : wallet.cash.value >= kTuning.facilities.low_cash.value && !wallet.needs_cash))
+            if (!chose && !cools && !souvenir && (umbrella ? !weather.rain || r.all_of<Umbrella>(guest) : cream ? mood.sunburn.value < kTuning.needs.want.value || r.all_of<SunCream>(guest) : meal ? !fancies(&r.get<Dice>(guest), appetite, *need) : need != nullptr ? *need < kTuning.needs.want.value : wallet.cash.value >= kTuning.facilities.low_cash.value && !wallet.needs_cash))
             {
                 // Came along without wanting anything.
                 if (meal)
