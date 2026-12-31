@@ -265,7 +265,7 @@ namespace rct3::simulation
 
     /// A rider off `ride` and on the paths at the exit of the station they get off at: on to what they do
     /// next, showing how the ride left them, and sick there if it turned their stomach.
-    void let_out(entt::registry* r, const PathNetwork* paths, entt::entity guest, entt::entity ride, std::optional<GestureKind> gesture);
+    void let_out(entt::registry* r, const PathNetwork* paths, entt::entity guest, entt::entity ride, std::optional<GestureKind> gesture, f32 now);
 
     /// A coaster rider's own leanings, each a share fixed for the rider: towards raising their hands, bracing
     /// against the forces and covering their eyes; the higher, the likelier.

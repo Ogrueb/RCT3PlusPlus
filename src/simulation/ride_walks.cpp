@@ -70,7 +70,7 @@ namespace rct3::simulation
             const bool off = walk.off;
             r.remove<RideWalk>(g);
             if (off && r.valid(ride) && r.all_of<CycleRide>(ride))
-                let_out(&r, &paths, g, ride, gesture);
+                let_out(&r, &paths, g, ride, gesture, static_cast<f32>(world->tick) * kTickSeconds);
         }
     }
 
