@@ -548,7 +548,7 @@ namespace rct3::simulation
                         mood.nausea.value = clamp01(mood.nausea.value + kTuning.sickness.queasy.value * dt);
                     if (mood.nausea.value >= kTuning.sickness.sick.value && random::chance(&dice.state, kTuning.sickness.sick_walking.value * dt))
                     {
-                        litter_at[at].push_back(be_sick(&r, g, at));
+                        litter_at[at].push_back(be_sick(&r, g, at, now));
                     }
                     if (std::ranges::any_of(items(at), [&](entt::entity i) { return r.get<PathItem>(i).broken; }))
                         mood.happiness.value = clamp01(mood.happiness.value - kTuning.vandals.gloom.value * dt);

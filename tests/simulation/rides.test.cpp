@@ -174,7 +174,7 @@ TEST_CASE("a rider off at a station no path reaches comes out where the first st
     r.emplace<Dice>(guest);
     r.emplace<Mood>(guest);
     CHECK(exit_of(&r, e, 1) == out);
-    let_out(&r, &paths, guest, e, std::nullopt);
+    let_out(&r, &paths, guest, e, std::nullopt, 0);
     CHECK(r.get<Stride>(guest).from == out);
     CHECK(r.get<Errand>(guest).kind == ErrandKind::Wandering);
 }

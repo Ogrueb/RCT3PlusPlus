@@ -246,6 +246,10 @@ namespace rct3::simulation::tuning
         units::Share relief { 0.25f };                             ///< Nausea gone with it
         units::Share tolerance_per_saved_level { 0.25f };          ///< Saves keep one of four stomach tolerances; each is this much more
         units::PerSecond queasy = units::PerSecond::over({ 600 }); ///< Nausea gained beside it
+        // Measured from saves taken within 3 s of someone being sick: about half of those up to 10 m away said so, near or far
+        // alike, and nobody farther away. Seeing it moves no one's happiness; the mess does, as they look round at it.
+        units::Distance seen { 10 };
+        units::Chance noticed { 0.5 };
     };
 
     /// Rain, heat and cold on guests.

@@ -292,13 +292,18 @@ namespace rct3::simulation
             r->remove<Carried>(guest);
     }
 
-    entt::entity be_sick(entt::registry* r, entt::entity guest, NodeId at)
+    entt::entity be_sick(entt::registry* r, entt::entity guest, NodeId at, f32 now)
     {
         const entt::entity mess = r->create();
         r->emplace<Litter>(mess, Litter { .node = at, .vomit = true });
         auto& mood = r->get<Mood>(guest);
         mood.nausea.value = clamp01(mood.nausea.value - kTuning.sickness.relief.value);
         r->emplace_or_replace<Gesture>(guest, GestureKind::Retch, kTuning.gestures.shown.value);
+        // shortcut: riders going by do not see it, as their place is not kept while they ride; upgrade when it is.
+        const glm::vec3 spot = r->get<Pose>(guest).position;
+        for (const auto [g, pose, errand, visitor] : r->view<const Pose, const Errand, const Visitor>(entt::exclude<Left>).each())
+            if (g != guest && errand.kind != ErrandKind::Riding && glm::distance(pose.position, spot) <= kTuning.sickness.seen.value && random::chance(&r->get<Dice>(g).state, kTuning.sickness.noticed.value))
+                think(r, g, ThoughtKind::SawSomeoneSick, guest, now);
         return mess;
     }
 

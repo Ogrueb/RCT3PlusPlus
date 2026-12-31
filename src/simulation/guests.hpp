@@ -277,8 +277,8 @@ namespace rct3::simulation
     /// Their carried rubbish is gone once nothing is left of it.
     void bin_empties(entt::registry* r, entt::entity guest, Carried* carried, entt::entity bin);
 
-    /// A guest is sick on the path tile `at`, and feels better for it. Returns the mess.
-    entt::entity be_sick(entt::registry* r, entt::entity guest, NodeId at);
+    /// A guest is sick on the path tile `at`, and feels better for it; some of those near see it. Returns the mess.
+    entt::entity be_sick(entt::registry* r, entt::entity guest, NodeId at, f32 now);
 
     /// Whether a guest of `happiness` is put off by a price `over` what a thing is worth to them.
     [[nodiscard]] bool too_expensive(units::Money over, units::Share happiness, random::RandomState* dice);
