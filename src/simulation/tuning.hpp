@@ -223,6 +223,13 @@ namespace rct3::simulation::tuning
         std::array<f32, 6> extra_amounts { 0.0f, 0.5f, 1.0f, 1.5f, 2.0f, 1.0f };
         u8 toppings_noticed = 2;                ///< Chosen by eye: extras an item must take for a guest to remark on them
         units::Chance topping_thought { 0.15 }; ///< Chosen by eye: of remarking on its extras, none or all, on buying it
+        // Over what a thing is worth, a guest is put off by chance, more likely the more it is over: (over + `hesitate`) in
+        // `leeway`, and a happy guest as if it were half as much over. That allowance, wider for happy guests, is the idea of OpenRCT2's
+        // Guest::DecideAndBuyItem (src/openrct2/entity/Guest.cpp, GPL-3.0-or-later); the figures are fitted to about 1,100
+        // purchases and refusals in saves.
+        units::Money leeway { 130 };
+        units::Money hesitate { 20 };
+        units::Share generous { 0.7f }; ///< Happiness from which they pay more
     };
 
     /// Nausea and being sick.

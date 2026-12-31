@@ -5,6 +5,7 @@
 #include "math/portable.hpp"
 #include "park/person/group_editing.hpp"
 #include "profiling/profiler.hpp"
+#include "random/generator.hpp"
 #include "simulation/animals.hpp"
 #include "simulation/coaster.hpp"
 #include "simulation/components.hpp"
@@ -159,6 +160,15 @@ namespace rct3::simulation
     {
         const usize band = temperature < kTuning.weather.cold.value ? 1 : temperature >= kTuning.weather.hot.value ? 2 : 0;
         return ware->worth[band].value > 0 ? ware->worth[band] : flat;
+    }
+
+    bool too_expensive(units::Money over, units::Share happiness, random::RandomState* dice)
+    {
+        if (over.value <= 0)
+            return false;
+        const auto& eating = kTuning.eating;
+        const f32 felt = static_cast<f32>(over.value) / (happiness.value >= eating.generous.value ? 2.0f : 1.0f);
+        return random::chance(dice, (felt + static_cast<f32>(eating.hesitate.value)) / static_cast<f32>(eating.leeway.value));
     }
 
     bool pay(entt::registry* r, entt::entity guest, units::Money price, units::Money Wallet::* on, park::LedgerLine line)
