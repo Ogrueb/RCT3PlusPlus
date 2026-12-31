@@ -67,15 +67,17 @@ namespace rct3::save::model
     // Park
     // ---------------------------------------------------------------------------------------------------------
 
-    /// Named bits of Park::flags. Bits 4 and 6 are used by the game but their meaning is unresolved, so they
-    /// have no name; they stay available through ParkFlags::raw.
+    /// Named bits of Park::flags. A scenario's bans hold for the player's own changes, not for what the park was
+    /// made with. Bit 6 is used by the game but its meaning is unresolved, so it has no name; it stays available
+    /// through ParkFlags::raw.
     enum class ParkFlag : u32
     {
-        Open = 1u << 0,               ///< The park is open to guests
-        ToolbarGate = 1u << 1,        ///< Enables a toolbar button (which one is not recorded here)
-        TreesLocked = 1u << 2,        ///< Trees cannot be removed
-        LandPurchaseLocked = 1u << 3, ///< Land cannot be bought
-        HarderRating = 1u << 5,       ///< The park's rating starts lower
+        Open = 1u << 0,                   ///< The park is open to guests
+        MarketingBanned = 1u << 1,        ///< No campaigns can be run
+        TreesLocked = 1u << 2,            ///< Trees cannot be removed
+        LandscapingBanned = 1u << 3,      ///< The ground cannot be shaped, painted or put under water; land may still be bought
+        HighConstructionBanned = 1u << 4, ///< Paths and scenery cannot be built high up
+        HarderRating = 1u << 5,           ///< The park's rating starts lower
     };
 
     struct ParkFlags

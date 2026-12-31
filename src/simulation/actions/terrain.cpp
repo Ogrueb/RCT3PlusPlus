@@ -22,6 +22,11 @@ namespace rct3::simulation::actions
             return !world->park.cash || cost <= units::Money { } || *world->park.cash >= cost;
         }
 
+        bool landscaping_banned(const World* world)
+        {
+            return world->model.park.flags.has(save::model::ParkFlag::LandscapingBanned);
+        }
+
         bool owned(const World* world, save::model::Tile t)
         {
             return world->grid.contains(t) && rct3::park::owned_outright(&world->grid.at(t));
@@ -154,6 +159,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, const ShapeGround* action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         if (action->cuts.empty() || !std::ranges::all_of(action->cuts, [&](const rct3::park::ground::GroundCut& c) { return world->grid.contains(c.tile); }))
             return std::unexpected(Refusal::Missing);
         if (!std::ranges::all_of(action->cuts, [&](const rct3::park::ground::GroundCut& c) { return owned(world, c.tile); }))
@@ -184,6 +191,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, const PaintGround* action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         const auto paints = [&](save::model::Tile t) {
             if (!owned(world, t))
                 return false;
@@ -242,6 +251,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, PourWater action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         if (!world->grid.contains(action.tile))
             return std::unexpected(Refusal::Missing);
         const auto poured = rct3::park::water::pour_water(&world->water, &world->grid, action.tile, action.level, water_allowed(world));
@@ -261,6 +272,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, RemoveLake action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         if (!world->grid.contains(action.tile) || !lake_at(world, action.tile))
             return std::unexpected(Refusal::Missing);
         if (!water_allowed(world)(action.tile))
@@ -277,6 +290,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, MakeWaterfall action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         const auto upper = world->grid.contains(action.upper) ? lake_at(world, action.upper) : std::nullopt;
         const auto lower = world->grid.contains(action.lower) ? lake_at(world, action.lower) : std::nullopt;
         if (!upper || !lower)
@@ -305,6 +320,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, const RemoveWaterfalls* action)
     {
+        if (landscaping_banned(world))
+            return std::unexpected(Refusal::Forbidden);
         const auto asked = [&](const save::model::Waterfall& f) { return std::ranges::any_of(action->tops, [&](const save::model::WorldPoint3& p) { return same_point(p, f.top); }); };
         if (std::ranges::none_of(world->waterfalls, asked))
             return std::unexpected(Refusal::Missing);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "core/types.hpp"
 #include "park/item_category.hpp"
+#include "park/scenery_fit.hpp"
 #include "simulation/actions/action.hpp"
 #include "simulation/actions/queue.hpp"
 #include "simulation/item_setup.hpp"
@@ -125,7 +126,7 @@ namespace
             for (usize col = 0; col < 3; ++col)
                 grid.cells[col].flags = static_cast<u8>(save::model::TileFlag::Owned);
             using enum rct3::park::ItemCategory;
-            for (const auto [symbol, category, price, removal] : { std::tuple { "tree", Tree, 1'500, 2'000 }, std::tuple { "gate", ParkEntrance, 0, 0 }, std::tuple { "bench", Bench, 500, 0 } })
+            for (const auto [symbol, category, price, removal] : { std::tuple { "tree", Tree, 1'500, 2'000 }, std::tuple { "gate", ParkEntrance, 0, 0 }, std::tuple { "bench", Bench, 500, 0 }, std::tuple { "shrub", Shrub, 200, 500 } })
             {
                 rct3::park::object::ObjectModel m;
                 m.category = std::to_underlying(category);
@@ -346,6 +347,25 @@ TEST_CASE("a moved item needs room where it goes, though not from itself")
     CHECK(check(&p.world, &move_tree).error() == Refusal::Forbidden);
 }
 
+TEST_CASE("a scenario that bans high construction refuses scenery that rises past its limit")
+{
+    Park p;
+    for (auto& [key, model] : p.models)
+        model.top_level = 4;
+    save::model::PlacedObject high = item("shrub", 2, 0);
+    high.base_height = rct3::park::kHeightBan;
+    high.force_absolute_height = true;
+    const PlaceScenery place { .objects = { high } };
+    const PlaceStructure build { .pieces = { high } };
+    REQUIRE(check(&p.world, &place));
+    REQUIRE(check(&p.world, &build));
+    p.model.park.flags.raw = std::to_underlying(save::model::ParkFlag::HighConstructionBanned);
+    CHECK(check(&p.world, &place).error() == Refusal::Forbidden);
+    CHECK(check(&p.world, &build).error() == Refusal::Forbidden);
+    const PlaceScenery low { .objects = { item("shrub", 2, 0) } };
+    CHECK(check(&p.world, &low));
+}
+
 TEST_CASE("pulling scenery down pays what its item says, passing over what is gone")
 {
     Park p;
@@ -370,6 +390,22 @@ TEST_CASE("pulling scenery down pays what its item says, passing over what is go
         CHECK(refused.error() == Refusal::Forbidden);
         CHECK(refused.error().told == kParkEntranceStays);
         CHECK(refused.error().shown == Refusal::Shown::Box);
+    }
+    SUBCASE("a scenario's trees stay, with a message box, and other scenery is removed")
+    {
+        Park kept;
+        kept.model.park.flags.raw = std::to_underlying(save::model::ParkFlag::TreesLocked);
+        const RemoveScenery remove_tree { .objects = { kTree } };
+        const Outcome refused = check(&kept.world, &remove_tree);
+        CHECK(refused.error() == Refusal::Forbidden);
+        CHECK(refused.error().told == kTreesStay);
+        CHECK(refused.error().shown == Refusal::Shown::Box);
+        const MoveScenery move_tree { .object = kTree, .to = item("tree", 2, 0) };
+        CHECK(check(&kept.world, &move_tree).error().told == kTreesStay);
+        const Action plant { PlaceScenery { .objects = { item("shrub", 2, 0) } } };
+        REQUIRE(simulation::actions::apply(&kept.world, &plant));
+        const RemoveScenery remove_bush { .objects = { kept.objects.back().id } };
+        CHECK(check(&kept.world, &remove_bush));
     }
     SUBCASE("what the park cannot pay to pull down stays, told in a box")
     {

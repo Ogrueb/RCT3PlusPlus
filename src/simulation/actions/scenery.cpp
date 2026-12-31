@@ -41,12 +41,20 @@ namespace rct3::simulation::actions
             return world->models.find(rct3::park::object::model_ref(o))->second; // Known
         }
 
+        /// Whether the scenario bans building as high as one of `items` rises.
+        bool too_high(const World* world, std::span<const save::model::PlacedObject> items)
+        {
+            return world->model.park.flags.has(save::model::ParkFlag::HighConstructionBanned) && rct3::park::passes_height_ban(items, &world->models, &world->grid);
+        }
+
         /// Whether `o` has room among `standing`, whose solid items fill `room`: on the land scenery may stand on,
         /// and a path item on a path with its side free, other items clear of solid items and paths.
         bool fits(const World* world, const save::model::PlacedObject* o, std::span<const save::model::PlacedObject> standing, const rct3::park::path::SolidTiles* room)
         {
             const auto positioning = static_cast<rct3::park::object::Positioning>(model_of(world, o).positioning);
             const std::span one(o, 1);
+            if (too_high(world, one))
+                return false;
             if (!rct3::park::path::on_paths(positioning))
                 return rct3::park::scenery_problem(one, &world->models, room, world->paths, &world->grid, fit_rules(world)) == rct3::park::ride::SiteProblem::None;
             // With no room taken and no paths, only the land can be in the way.
@@ -142,12 +150,21 @@ namespace rct3::simulation::actions
             }
         }
 
-        /// What pulling down those of `objects` standing costs, and whether the park's entrance is among them.
+        /// Whether `o` is a tree the scenario keeps.
+        bool tree_locked(const World* world, const save::model::PlacedObject* o)
+        {
+            const auto model = world->models.find(rct3::park::object::model_ref(o));
+            return world->model.park.flags.has(save::model::ParkFlag::TreesLocked) && model != world->models.end() && model->second.category == std::to_underlying(rct3::park::ItemCategory::Tree);
+        }
+
+        /// What removing those of `objects` that are still there costs, and whether the park's entrance or a tree the
+        /// scenario keeps is among them.
         struct Removal
         {
             units::Money cost { };
             usize standing = 0;
             bool entrance = false;
+            bool locked_tree = false;
         };
 
         Removal removal(const World* world, std::span<const u64> objects)
@@ -162,6 +179,7 @@ namespace rct3::simulation::actions
                 const auto model = world->models.find(rct3::park::object::model_ref(&*o));
                 if (model != world->models.end() && model->second.category == std::to_underlying(rct3::park::ItemCategory::ParkEntrance))
                     out.entrance = true;
+                out.locked_tree = out.locked_tree || tree_locked(world, &*o);
                 out.cost += units::Money { model != world->models.end() ? model->second.removal_cost : 0 };
             }
             return out;
@@ -246,6 +264,8 @@ namespace rct3::simulation::actions
     {
         if (!known(world, action->pieces))
             return std::unexpected(Refusal::Missing);
+        if (too_high(world, action->pieces))
+            return std::unexpected(Refusal::Forbidden);
         // Only on land the park owns, sandbox or not, and clear of every solid item and path.
         const rct3::park::path::SolidTiles none_solid;
         if (rct3::park::scenery_problem(action->pieces, &world->models, &none_solid, { }, &world->grid, rct3::park::FitRules::Park) != rct3::park::ride::SiteProblem::None)
@@ -283,6 +303,9 @@ namespace rct3::simulation::actions
         const auto from = standing(world, action->object);
         if (from == world->objects.end() || !known(world, std::span(&action->to, 1)))
             return std::unexpected(Refusal::Missing);
+        // Moving a tree away removes it from its old place, so the ban covers that too.
+        if (tree_locked(world, &*from))
+            return std::unexpected(Refusal(Refusal::Forbidden, std::string(kTreesStay), Refusal::Shown::Box));
         // Picked up, it leaves its own room free.
         std::vector<save::model::PlacedObject> others = world->objects;
         others[static_cast<usize>(from - world->objects.begin())].hidden = true;
@@ -321,6 +344,8 @@ namespace rct3::simulation::actions
             return std::unexpected(Refusal::Missing);
         if (r.entrance)
             return std::unexpected(Refusal(Refusal::Forbidden, std::string(kParkEntranceStays), Refusal::Shown::Box));
+        if (r.locked_tree)
+            return std::unexpected(Refusal(Refusal::Forbidden, std::string(kTreesStay), Refusal::Shown::Box));
         if (!affordable(world, r.cost))
             return std::unexpected(Refusal(Refusal::CannotAfford, std::string(park::kCannotPayKey), Refusal::Shown::Box));
         return Checked { .cost = r.cost };

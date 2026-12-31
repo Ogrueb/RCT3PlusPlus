@@ -76,10 +76,12 @@ namespace rct3::ui::screens::management
             auto& tab = static_cast<widgets::Button&>(tab_list_->add_row(tabs[i].icon));
             tab.skin = tabs[i].icon;
             tab.tooltip = tabs[i].name;
+            tab.visible = tabs[i].offered;
             tabs_.push_back(&tab);
             names_.push_back(std::move(tabs[i].name));
         }
         // The caption ends where the tabs begin.
+        tab_list_->place();
         caption_->placement.offsets.x1 = -style->gap;
         if (!tabs_.empty())
             caption_->placement.offsets.x1 += tabs_.front()->placement.offsets.x0;

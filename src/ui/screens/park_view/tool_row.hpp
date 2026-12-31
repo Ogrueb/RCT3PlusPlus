@@ -76,6 +76,9 @@ namespace rct3::ui::screens::park_view
         /// In a career the leave button goes back to the career screen instead of the main menu.
         void set_career(bool career);
 
+        /// `tool` cannot be used in this park: its button is disabled and its tooltip is the string `why`.
+        void set_banned(ParkTool tool, std::string_view why);
+
         [[nodiscard]] widgets::Button& button(ParkTool tool) const
         {
             return *buttons_.at(static_cast<usize>(tool));
