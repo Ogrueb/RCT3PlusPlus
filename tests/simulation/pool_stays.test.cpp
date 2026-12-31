@@ -148,3 +148,84 @@ TEST_CASE("a swimmer treading water now and then splashes someone near them, who
     CHECK(seen);
     CHECK(stood);
 }
+
+TEST_CASE("a swimmer's needs stand still from changing till they are dressed again")
+{
+    Sandbox park;
+    pool_with(&park, { });
+    auto& r = park.world().registry;
+    std::vector<entt::entity> guests;
+    for (i32 i = 0; i < 6; ++i)
+        guests.push_back(park.guest({ 0, 0 }, { .thirst = 0.1f, .hunger = 0.1f, .bladder = 0.1f, .swim = 0.9f, .cash = { 1000 } }));
+    // What each needed when first seen in their swimwear, and those seen dressed again after.
+    std::map<entt::entity, Needs> before;
+    std::set<entt::entity> dressed;
+    for (i32 t = 0; t < static_cast<i32>(2 * kTuning.pools.stay.value); ++t)
+    {
+        park.run_seconds(1);
+        for (const entt::entity g : guests)
+        {
+            const Needs& needs = r.get<Needs>(g);
+            if (in_swimwear(&r, g) && !dressed.contains(g))
+            {
+                const Needs& was = before.emplace(g, needs).first->second;
+                CHECK(needs.thirst.value == was.thirst.value);
+                CHECK(needs.hunger.value == was.hunger.value);
+                CHECK(needs.bladder.value == was.bladder.value);
+            }
+            else if (before.contains(g) && dressed.insert(g).second)
+            {
+                // Out of the pool they grow again.
+                park.run_seconds(5);
+                CHECK(r.get<Needs>(g).hunger.value > before.at(g).hunger.value);
+            }
+        }
+    }
+    CHECK_FALSE(dressed.empty());
+}
+
+TEST_CASE("a swimmer's time in the pool stands still while they sit in a spa pool, and runs on after")
+{
+    Sandbox park;
+    const SwimPool* pool = pool_with(&park, { });
+    auto& r = park.world().registry;
+    std::vector<entt::entity> guests;
+    for (i32 i = 0; i < 24; ++i)
+        guests.push_back(park.guest({ 0, 0 }, { .swim = 0.9f, .cash = { 1000 } }));
+    constexpr f32 kStep = 0.25f;
+    struct Seen
+    {
+        f32 left = 0;
+        bool sitting = false;
+    };
+    std::map<entt::entity, Seen> last;
+    usize sat = 0, swam = 0;
+    std::set<entt::entity> changed, out;
+    for (i32 t = 0; t < static_cast<i32>(3 * kTuning.pools.stay.value / kStep); ++t)
+    {
+        park.run_seconds(kStep);
+        for (const entt::entity g : guests)
+        {
+            const auto* swimmer = r.try_get<Swimmer>(g);
+            if (swimmer == nullptr || !swimmer->changed || swimmer->changing.value > 0)
+            {
+                if (swimmer == nullptr && changed.contains(g))
+                    out.insert(g);
+                last.erase(g);
+                continue;
+            }
+            changed.insert(g);
+            const Seen now { .left = swimmer->left.value, .sitting = swimmer->to_spa && glm::distance(r.get<Pose>(g).position, pool->spa.front()) < 0.01f };
+            // Sitting, or swimming with time left, all the step through, not just setting off over the edge.
+            if (const auto was = last.find(g); was != last.end() && was->second.sitting == now.sitting && swimmer->edge == PoolEdge::None && now.left > 0)
+            {
+                ++(now.sitting ? sat : swam);
+                CHECK(was->second.left - now.left == doctest::Approx(now.sitting ? 0.0f : kStep).epsilon(0.01));
+            }
+            last[g] = now;
+        }
+    }
+    CHECK(sat > 0);
+    CHECK(swam > 0);
+    CHECK_FALSE(out.empty()); // Their time still runs out
+}

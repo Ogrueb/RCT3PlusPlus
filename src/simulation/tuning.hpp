@@ -694,7 +694,7 @@ namespace rct3::simulation::tuning
         units::Degrees warm { 25 };         ///< Chosen by eye: over which a guest goes for a swim with less wish for one
         units::Share heat { 0.02f };        ///< Chosen by eye: less wish for each degree over `warm`
         units::Share least_wish { 0.3f };   ///< Chosen by eye: the least wish that sends a guest for a swim, however hot
-        units::Seconds stay { 300 };        ///< In the pool, out of their clothes: the longest saved swimmers have left
+        units::Seconds stay { 300 };        ///< In the pool, out of their clothes, not counting time in a spa pool: the longest saved swimmers have left
         units::Seconds changing { 20 };     ///< In the changing room, each way
         units::Pace swim { 0.7f };          ///< Across the water
         units::Seconds rest { 3 };          ///< Treading water or standing where they got to before going on, as the game's swimmers do

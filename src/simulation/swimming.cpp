@@ -842,8 +842,10 @@ namespace rct3::simulation
                 auto& happiness = r.get<Mood>(g).happiness.value;
                 happiness = std::clamp(happiness + kTuning.pools.cheer.value * liking * dt, 0.0f, 1.0f);
             }
-            // 11. Not there yet, or only at a point on the way: on they go.
-            swimmer.left.value -= dt;
+            // 11. Not there yet, or only at a point on the way: on they go. Their time in the pool stands still while
+            // they sit in a spa pool.
+            if (!swimmer.to_spa || !there || !route->via.empty())
+                swimmer.left.value -= dt;
             if (!there)
                 continue;
             if (!route->via.empty())
@@ -1194,7 +1196,10 @@ namespace rct3::simulation
                 if (reach(spot_at(i)))
                     spots.push_back(i);
             if (spots.empty())
+            {
+                swimmer.to_spa = false; // Done sitting, so their time runs on
                 continue;
+            }
             usize pick = spots[random::below(&dice, spots.size())];
             swimmer.to_spa = extra && pick < pool->spa.size();
             if (swimmer.to_spa)

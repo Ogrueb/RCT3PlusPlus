@@ -6,6 +6,7 @@
 #include "simulation/guests.hpp"
 #include "simulation/guests/steps.hpp"
 #include "simulation/rides.hpp"
+#include "simulation/swimming.hpp"
 #include "simulation/systems.hpp"
 #include "simulation/tuning.hpp"
 
@@ -52,8 +53,13 @@ namespace rct3::simulation::guests
             {
                 auto [needs, mood] = view.get<Needs, Mood>(guests[i]);
                 mood.nausea.value = clamp01(mood.nausea.value - kTuning.sickness.settle.value * dt / (eating(&r, guests[i]) ? kTuning.sickness.full_stomach.value : 1));
-                needs.thirst.value = clamp01(needs.thirst.value + kTuning.needs.thirst.value * thirst * dt);
-                needs.hunger.value = clamp01(needs.hunger.value + kTuning.needs.hunger.value * dt);
+                // In a pool, from changing till dressed again, they grow no hungrier, thirstier or in need of a toilet.
+                const bool swimming = in_swimwear(&r, guests[i]);
+                if (!swimming)
+                {
+                    needs.thirst.value = clamp01(needs.thirst.value + kTuning.needs.thirst.value * thirst * dt);
+                    needs.hunger.value = clamp01(needs.hunger.value + kTuning.needs.hunger.value * dt);
+                }
                 // A bite now and then of what they bought, until it is gone.
                 if (auto* carried = r.try_get<Carried>(guests[i]); carried != nullptr && carried->bites > 0 && (carried->since.value += dt) >= kTuning.eating.bite.value)
                 {
@@ -82,7 +88,8 @@ namespace rct3::simulation::guests
                 }
                 else
                     mood.sunburn.value = clamp01(mood.sunburn.value - kTuning.weather.burn_easing.value * dt);
-                needs.bladder.value = clamp01(needs.bladder.value + kTuning.needs.bladder.value * dt);
+                if (!swimming)
+                    needs.bladder.value = clamp01(needs.bladder.value + kTuning.needs.bladder.value * dt);
                 // Swimming eases the wish to swim over a stay; out of the pool it grows as they like pools.
                 if (const auto* errand = r.try_get<Errand>(guests[i]); errand != nullptr && errand->kind == ErrandKind::Swimming)
                     needs.swim.value = clamp01(needs.swim.value - dt / kTuning.pools.stay.value);
