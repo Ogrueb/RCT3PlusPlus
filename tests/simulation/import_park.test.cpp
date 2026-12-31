@@ -1600,6 +1600,31 @@ TEST_CASE("a tower's car waits at the foot of its tower, its back where the trac
     CHECK(c->at == 5);
 }
 
+TEST_CASE("a drop tower's car waits near the foot of its base, and one kept up the tower goes on as it went")
+{
+    using enum park::track::CourseKind;
+    park::track::TrackCourse course;
+    course.points = { { 0, 0, 0 }, { 0, 11, 0 }, { 0, 60, 0 } };
+    course.distance = { 0, 11, 60 };
+    course.kinds = { Station, Plain, Plain };
+    course.closed = false;
+    save::model::Ride ride;
+    ride.mode = save::model::OperatingMode::FreefallDrop;
+    ride.options.launch_speed = units::Pace { 5 };
+    ride.trains.push_back({ .distance = units::Distance { 30 }, .speed = units::Pace { 5 }, .length = units::Distance { 2 } });
+    const auto c = simulation::coaster_of(&course, &ride);
+    REQUIRE(c);
+    CHECK(c->shuttle == simulation::Shuttle::Drop);
+    CHECK(c->start == doctest::Approx(2.9f)); // Not the base's top, 11 m up
+    auto rising = simulation::trains_of(&*c, &ride).trains.front();
+    simulation::drive(&rising, 1);
+    CHECK(rising.at == doctest::Approx(35).epsilon(0.01));
+    ride.trains[0].speed = units::Pace { -5 };
+    auto falling = simulation::trains_of(&*c, &ride).trains.front();
+    simulation::drive(&falling, 1);
+    CHECK(falling.at == doctest::Approx(20.1f).epsilon(0.02));
+}
+
 TEST_CASE("a shuttle along level track, as a tram's, runs no train yet")
 {
     using enum park::track::CourseKind;

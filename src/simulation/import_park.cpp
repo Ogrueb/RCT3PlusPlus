@@ -1084,8 +1084,7 @@ namespace rct3::simulation
             // A track with two ends runs back and forth: how depends on the ride's mode, how long on its circuits.
             // In a mode that goes round, the track is unfinished, and its train runs on off the end; a pool slide's
             // runs off into the pool.
-            // shortcut: a drop tower's car is pushed up like a launched tower's, not hauled up; the other modes run
-            // no train; upgrade when a park has them.
+            // shortcut: the other modes run no train, upgrade when a park has them.
             using enum save::model::OperatingMode;
             const i32 circuits = std::max(ride->options.circuits, 1);
             c.closed = false;
@@ -1220,6 +1219,14 @@ namespace rct3::simulation
             c.start = std::min(c.start, c.train_length);
             c.at = c.start;
         }
+        // A drop tower's stands a little higher. Measured in the original game: 0.8 m up under one kind of tower's
+        // car, 1 m under another's.
+        if (c.shuttle == Shuttle::Drop)
+        {
+            constexpr f32 kUnder = 0.9f;
+            c.start = std::min(c.start, c.train_length + kUnder);
+            c.at = c.start;
+        }
         // Brakes hold each car over them back with the force the ride's file gives (every tracked ride the game
         // ships sets 5000 N), against the whole train's mass as the park keeps it.
         // shortcut: one brake force for every ride and a train built here weighs 500 kg a car, chosen by eye
@@ -1268,6 +1275,12 @@ namespace rct3::simulation
                 train.travelled = train.running ? train.travelled : 0;
                 train.passed = train.running ? train.passes : 0;
                 train.speed = train.running ? saved.speed.value : 0;
+                // A drop tower's still on its way up, or held at the top, goes on up; one falling falls on.
+                if (coaster->shuttle == Shuttle::Drop && train.running)
+                {
+                    train.passed = train.passes - 1;
+                    train.push = train.speed >= 0 ? train.launch_speed.value_or(train.station_speed) : 0;
+                }
                 out.trains.push_back(train);
                 break;
             }

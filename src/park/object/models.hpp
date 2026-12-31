@@ -349,6 +349,9 @@ namespace rct3::park::object
         /// Of a ride's car, how long its doors take to open at a station, its restraints to open, its restraints to
         /// close and its doors to close, seconds: its motions for them (ovl::RideCar::station_motions); 0 for none.
         std::array<f32, 4> station_motions { };
+        /// Of a ride's car, how long its motions for setting off and for coming to a stop take together, seconds
+        /// (ovl::RideCar::running_motions): a drop tower's car that turns about its tower faces as it did after that.
+        f32 turning_seconds = 0;
         /// Of a flat ride, the walkways its riders take to and from their seats, model space; empty for most.
         ride::Walkways walkways;
         /// The lamps it carries, from the finest level that marks any (see model_lights.hpp). A lamp on a bone

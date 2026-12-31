@@ -4,6 +4,7 @@
 #include "core/types.hpp"
 #include "math/portable.hpp"
 #include "physics/body.hpp"
+#include "simulation/drop_tower.hpp"
 #include "simulation/slide_tuning.hpp"
 #include "simulation/tower_car.hpp"
 #include "simulation/tuning.hpp"
@@ -36,7 +37,6 @@ namespace rct3::simulation
         constexpr f32 kLaunchHarder = 1.25f;               ///< A platform pushes this much harder than evenly to its speed by the tail. Fitted to the shipped launched designs' saved top speeds: one car leaves at 3/4 of its launch speed, four at 0.96
         constexpr f32 kBuildUp = 3;                        ///< Passes a swinging train's pushes take to build up to full, and to die down
         constexpr f32 kBounce = 0.8f;                      ///< Each push back up a tower is this much of the one before
-        constexpr units::Seconds kTopHold { 3 };           ///< A drop tower's train is held at the top
         constexpr units::Acceleration kStationBrake { 3 }; ///< A station's brakes slow an arriving train by. Chosen by eye
         constexpr units::Pace kStationCreep { 0.5f };      ///< An arriving train is brought the last of the way in at. Chosen by eye
         constexpr units::Distance kStationRamp { 4 };      ///< Over its last this, a train rolling back into the station slows in step with the room left. Approximation: a reverse coaster coming home, watched in the original game
@@ -438,6 +438,8 @@ namespace rct3::simulation
         // A tower's car ridden up and down is carried, not driven.
         if (c->shuttle == Shuttle::UpAndDown)
             return drive_up_and_down(c, seconds);
+        if (c->shuttle == Shuttle::Drop)
+            return drive_drop_tower(c, seconds);
 
         // How far on round the track `to` is from `from`.
         const auto ahead_of = [&](f32 from, f32 to) { return std::fmod(std::fmod(to - from, c->length()) + c->length(), c->length()); };
@@ -461,7 +463,7 @@ namespace rct3::simulation
 
         // 3. A shuttle's push on each pass; set off, it gets its first.
         const bool open = c->shuttle != Shuttle::None;
-        const bool tower = c->shuttle == Shuttle::Tower || c->shuttle == Shuttle::Drop;
+        const bool tower = c->shuttle == Shuttle::Tower;
         const auto station_at = [&](f32 d) { return c->kinds[point_at(c, wrap(c, d))] == Stretch::Station; };
         // The push a shuttle's train gets as it sets off (pass 0) and on each pass after, before its last: going up
         // for a tower, the way it is moving for a swing.
@@ -478,10 +480,10 @@ namespace rct3::simulation
                 case Shuttle::Impulse:
                     return std::copysign(full, way);
                 case Shuttle::Tower:
-                case Shuttle::Drop:
                     return full * math::pow(kBounce, k);
                 case Shuttle::None:
                 case Shuttle::UpAndDown:
+                case Shuttle::Drop:
                     break;
             }
             return 0.0f;
@@ -857,13 +859,6 @@ namespace rct3::simulation
                 // runs out.
                 if (blocked && std::isfinite(room))
                     c->speed = std::min(c->speed, std::sqrt(2 * c->brake_pull * std::max(room, 0.0f)));
-                // A drop tower's train is held where its first climb tops out, then let fall.
-                if (c->shuttle == Shuttle::Drop && c->passed == 0 && c->push == 0 && c->travelled > 0 && c->speed <= 0 && c->held < kTopHold)
-                {
-                    c->speed = 0;
-                    c->held.value += dt;
-                    continue;
-                }
             }
 
             // 5. Launched: pushed just hard enough to reach the speed as its tail clears the platform it stood on,

@@ -16,8 +16,9 @@
 // wall's friction; swung up past the rims of an open trough it flies out and crashes, while a tube holds it in. The
 // numbers slides ride by are data (slide_tuning.hpp). On a shuttle the train runs back and forth between the
 // track's ends, counting its passes through the station. A train that runs off either end of a track with two
-// ends, a shuttle's or an unfinished circuit's, crashes; a launched tower's stops at its top and falls. A tower's car ridden up and down is carried up and back at
-// the ride's speed (tower_car.hpp). The speeds are the ride's own, as its park keeps them.
+// ends, a shuttle's or an unfinished circuit's, crashes; a launched tower's stops at its top and falls. A drop
+// tower's car is hauled up, held and let fall (drop_tower.hpp). A tower's car ridden up and down is carried up and
+// back at the ride's speed (tower_car.hpp). The speeds are the ride's own, as its park keeps them.
 //
 // Units are metres and seconds.
 #pragma once
@@ -136,7 +137,7 @@ namespace rct3::simulation
         Swing,   ///< Pushed on each time through the station, the way it is going, harder and then softer
         Impulse, ///< Launched to its full speed each time through the station, the way it is going
         Tower,   ///< Pushed up, braked as it falls back into the station and pushed up again, softer
-        Drop,    ///< As a tower, but held at the top of its first climb before it falls
+        Drop,    ///< Hauled up a tower at the launch speed, held at the top, then let fall
         /// Carried up its tower at the ride's speed and back down, waiting at the top or stopping at a station there
         UpAndDown,
     };
@@ -331,10 +332,14 @@ namespace rct3::simulation
         f32 push = 0;               ///< The speed it is being pushed to, negative backwards; 0 when it is not
         units::Distance pushed { }; ///< It has moved under that push
         units::Seconds held { };    ///< It has been held at the top of its climb
-        /// Of a tower ridden up and down: how long its car waits at the top, and how far short of its track's end its
-        /// front stops there.
+        /// Of a drop tower, or one ridden up and down: how long its car waits at the top, and how far short of
+        /// its track's end its front stops there.
         units::Seconds top_wait { };
         units::Distance top_short { };
+        /// Of a drop tower whose car turns about it as it climbs: from setting off, how long until it faces as it did
+        units::Seconds turning { };
+        units::Seconds climbing { };      ///< Since a drop tower's car last set off up
+        units::Acceleration bouncing { }; ///< Of a drop tower's car its base is throwing back up; none otherwise
         /// By car, front first, a bit each: the car faces back along the track, the way it has come.
         u32 turned = 0;
         /// Run off an end of its track, or a slide's car over its trough's rim: stopped running, where it left the

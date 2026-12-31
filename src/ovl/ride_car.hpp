@@ -105,6 +105,9 @@ namespace rct3::ovl
         /// opening, restraints closing and doors closing. None where it has none: a car without doors or restraints
         /// lets its riders off at once.
         std::array<std::optional<i32>, 4> station_motions { };
+        /// Of the visual's animations, by number, the ones it moves by as it runs: setting off, going on (repeated) and
+        /// coming to a stop, as a train's wheels turn or a tower's car turns about its tower. None where it has none.
+        std::array<std::optional<i32>, 3> running_motions { };
         /// Every reference in the record, in file order. Besides the visual it holds further "svd" items for
         /// parts of the car, such as seats and wheels.
         std::vector<ItemReference> references;

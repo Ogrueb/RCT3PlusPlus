@@ -979,28 +979,6 @@ TEST_CASE("a tower's train launched harder than its tower is tall stops at the t
     CHECK(highest == doctest::Approx(65));
 }
 
-TEST_CASE("a drop tower's train is held at the top of its climb before it falls")
-{
-    Coaster c = tower(Shuttle::Drop, 1);
-    f32 still = 0; // Seconds stopped up the tower
-    bool back = false;
-    for (i32 i = 0; i < 4000 && !back; ++i)
-    {
-        back = drive(&c, 0.05f);
-        still += c.speed == 0 && c.at > 10 ? 0.05f : 0;
-    }
-    CHECK(back);
-    CHECK(still == doctest::Approx(3).epsilon(0.1));
-    Coaster plain = tower(Shuttle::Tower, 1);
-    f32 plain_still = 0;
-    for (i32 i = 0; i < 4000 && plain.running; ++i)
-    {
-        drive(&plain, 0.05f);
-        plain_still += plain.speed == 0 && plain.at > 10 ? 0.05f : 0;
-    }
-    CHECK(plain_still < 0.2f);
-}
-
 namespace
 {
     /// The hill circuit left unfinished: its track stops 10 m past the bottom of the drop.

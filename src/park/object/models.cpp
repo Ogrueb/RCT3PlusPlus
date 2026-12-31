@@ -1338,6 +1338,9 @@ namespace rct3::park::object
         for (usize i = 0; i < car->station_motions.size(); ++i)
             if (const std::optional<i32> m = car->station_motions[i]; m && std::cmp_less(*m, model.animation_seconds.size()))
                 model.station_motions[i] = model.animation_seconds[static_cast<usize>(*m)];
+        for (const std::optional<i32> m : { car->running_motions.front(), car->running_motions.back() })
+            if (m && std::cmp_less(*m, model.animation_seconds.size()))
+                model.turning_seconds += model.animation_seconds[static_cast<usize>(*m)];
         constexpr u8 kRideSeating = 35; ///< The seating number that leaves it to the ride
         if (const auto seating = static_cast<u8>(car->kind & 0xff); seating != kRideSeating)
             model.seating = seating;

@@ -1064,6 +1064,7 @@ namespace rct3::scene::park
             train->gravity = rules->gravity;
             train->top_wait = rules->top_wait;
             train->top_short = rules->top_short;
+            train->turning = { model->turning_seconds };
             if (rules->launch_station_force > 0 && train->mass.value > 0)
                 train->home_brake = rules->launch_station_force * static_cast<f32>(train->cars) / train->mass.value;
             if (rules->flow)

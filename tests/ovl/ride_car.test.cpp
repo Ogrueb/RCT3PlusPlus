@@ -105,6 +105,24 @@ TEST_CASE("ride cars expose how their moving parts move, none where the motion i
     CHECK_FALSE(plain[0].car->moves[1].has_value());
 }
 
+TEST_CASE("ride cars number the motions they run by and those they stop at a station by")
+{
+    Pool pool;
+    pool.add("Test:ric");
+    constexpr u32 kNone = 0xFFFFFFFF;
+    std::vector<std::byte> bytes;
+    bytes.resize(0x4C);
+    // Setting off, going on, stopping; one unread; its restraints open by 0 and close by 2; it has no doors.
+    put(&bytes, { 3, 4, kNone, kNone, 0, 1, 2, kNone, kNone, kNone, kNone });
+    bytes.resize(336);
+    const auto overlay = make_record_overlay(5, &pool, "Test:ric", bytes);
+    const auto items = read_ride_cars(&overlay, &overlay.common());
+    REQUIRE(items.size() == 1);
+    REQUIRE(items[0].car.has_value());
+    CHECK(items[0].car->running_motions == std::array<std::optional<i32>, 3> { 3, 4, std::nullopt });
+    CHECK(items[0].car->station_motions == std::array<std::optional<i32>, 4> { std::nullopt, 0, 2, std::nullopt });
+}
+
 TEST_CASE("ride cars expose how their spinning part comes to rest, and the weight and gravity of each moving part")
 {
     // A later car (byte 9 is 3): its part stops at four ways round, is held on chains, and its first part feels half
