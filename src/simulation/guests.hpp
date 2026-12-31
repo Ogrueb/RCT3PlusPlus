@@ -280,6 +280,9 @@ namespace rct3::simulation
     /// A guest is sick on the path tile `at`, and feels better for it. Returns the mess.
     entt::entity be_sick(entt::registry* r, entt::entity guest, NodeId at);
 
+    /// Whether a guest of `happiness` is put off by a price `over` what a thing is worth to them.
+    [[nodiscard]] bool too_dear(units::Money over, units::Share happiness, random::RandomState* dice);
+
     /// A guest's age group; adults' for one without a Visitor.
     [[nodiscard]] AgeGroup age_of(const entt::registry* r, entt::entity guest);
 

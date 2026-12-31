@@ -117,33 +117,28 @@ namespace rct3::simulation::guests
                 for (const Ware& w : shop->menu)
                     if (w.product == shop->product && w.price.value <= wallet.cash.value)
                         ++affordable, fair += w.price.value <= worth(w).value ? 1 : 0;
-                if (fair > 0)
-                    for (usize pick = random::below(&r.get<Dice>(guest).state, static_cast<u32>(fair)), k = 0; k < shop->menu.size(); ++k)
+                // With nothing at a fair price, any they can afford, which they may still turn down.
+                if (affordable > 0)
+                    for (usize pick = random::below(&r.get<Dice>(guest).state, static_cast<u32>(fair > 0 ? fair : affordable)), k = 0; k < shop->menu.size(); ++k)
                     {
                         const Ware& w = shop->menu[k];
-                        if (w.product == shop->product && w.price.value <= wallet.cash.value && w.price.value <= worth(w).value && pick-- == 0)
+                        if (w.product == shop->product && w.price.value <= wallet.cash.value && (fair == 0 || w.price.value <= worth(w).value) && pick-- == 0)
                         {
                             ware = k;
                             price = w.price;
                             break;
                         }
                     }
-                else if (affordable > 0 && attraction.open)
-                {
-                    mood.happiness.value = clamp01(mood.happiness.value - kTuning.needs.treat.value);
-                    think(&r, guest, ThoughtKind::NotPaying, at, now);
-                    return false;
-                }
                 else
                     price = std::ranges::min(shop->menu, { }, [](const Ware& w) { return w.price.value; }).price;
             }
-            else if ((meal || souvenir || cream) && price.value > flat_worth.value && price.value <= wallet.cash.value && attraction.open)
+            const units::Money thing_worth = ware < shop->menu.size() ? worth(shop->menu[ware]) : flat_worth;
+            if ((meal || souvenir || cream) && price.value <= wallet.cash.value && attraction.open && too_dear({ price.value - thing_worth.value }, mood.happiness, &r.get<Dice>(guest).state))
             {
-                mood.happiness.value = clamp01(mood.happiness.value - kTuning.needs.treat.value);
-                think(&r, guest, ThoughtKind::NotPaying, at, now);
+                think(&r, guest, ThoughtKind::NotPayingItem, at, now);
                 return false;
             }
-            else if (shop->product == Product::Toilet && static_cast<f32>(price.value) > static_cast<f32>(kTuning.facilities.toilet_worth.value) * needs.bladder.value && attraction.open)
+            if (shop->product == Product::Toilet && static_cast<f32>(price.value) > static_cast<f32>(kTuning.facilities.toilet_worth.value) * needs.bladder.value && attraction.open)
             {
                 // Worth more the more they need it.
                 mood.happiness.value = clamp01(mood.happiness.value - kTuning.needs.treat.value);
@@ -161,7 +156,7 @@ namespace rct3::simulation::guests
                 }
                 return false;
             }
-            if (meal && price.value <= kTuning.eating.good_value.value * static_cast<f32>((ware < shop->menu.size() ? worth(shop->menu[ware]) : flat_worth).value))
+            if (meal && price.value <= kTuning.eating.good_value.value * static_cast<f32>(thing_worth.value))
                 think(&r, guest, ThoughtKind::GoodValue, at, now);
             attraction.income.value += price.value;
             ++attraction.customers;

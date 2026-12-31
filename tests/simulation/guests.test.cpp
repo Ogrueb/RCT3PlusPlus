@@ -55,7 +55,7 @@ TEST_CASE("a hungry guest still eating does not go for more")
     CHECK(park.run_until([&] { return r.get<Attraction>(food).customers == 1; }, 60));
 }
 
-TEST_CASE("at a stall a guest picks something off its menu they think worth its price")
+TEST_CASE("at a stall a guest picks something off its menu they think worth its price, and not one far too dear")
 {
     for (const bool dear : { false, true })
     {
@@ -64,13 +64,14 @@ TEST_CASE("at a stall a guest picks something off its menu they think worth its 
         const auto stall = park.shop("Food", Product::Food, { 4, 0 }, 100);
         auto& r = park.world().registry;
         // A dear one, and a cheap one unless the whole menu is dear.
-        const units::Money cheap { dear ? kTuning.eating.food_worth.value + 100 : 120 };
+        const units::Money cheap { dear ? kTuning.eating.food_worth.value + 300 : 120 };
         r.get<Shop>(stall).menu = { { Product::Food, Serve::Any, { kTuning.eating.food_worth.value + 200 }, "Big" }, { Product::Food, Serve::Any, cheap, "Small" } };
         const auto guest = park.guest({ 0, 0 }, { .hunger = 0.9f });
         const auto thought = [&](ThoughtKind kind) { return r.all_of<Thoughts>(guest) && std::ranges::any_of(r.get<Thoughts>(guest).recent, [&](const Thought& t) { return t.kind == kind; }); };
         park.run_seconds(30);
         CHECK(r.all_of<Carried>(guest) == !dear);
-        CHECK(thought(ThoughtKind::NotPaying) == dear);
+        CHECK(thought(ThoughtKind::NotPayingItem) == dear);
+        CHECK(!thought(ThoughtKind::NotPaying));
         if (!dear)
         {
             CHECK(r.get<Carried>(guest).ware == 1);
@@ -79,6 +80,23 @@ TEST_CASE("at a stall a guest picks something off its menu they think worth its 
             CHECK(thought(ThoughtKind::GoodValue));
         }
     }
+}
+
+TEST_CASE("a price a little over its worth puts off some, the happy fewer, and one far over it everyone")
+{
+    rct3::random::RandomState dice { 5 };
+    const auto put_off = [&](i32 over, f32 happiness) {
+        i32 n = 0;
+        for (i32 i = 0; i < 2000; ++i)
+            n += too_dear({ over }, { happiness }, &dice) ? 1 : 0;
+        return static_cast<f32>(n) / 2000;
+    };
+    CHECK(put_off(0, 0.5f) == 0);
+    CHECK(put_off(-50, 0.5f) == 0);
+    CHECK(put_off(10, 0.5f) == doctest::Approx(30.0 / 130).epsilon(0.15));
+    CHECK(put_off(60, 0.9f) == doctest::Approx(50.0 / 130).epsilon(0.15));
+    CHECK(put_off(110, 0.5f) == 1);
+    CHECK(put_off(110, 0.9f) < 0.7f);
 }
 
 TEST_CASE("a drink worth more in the cold sells on a cold day and not a mild one, and the park pays for its stock")
@@ -90,7 +108,7 @@ TEST_CASE("a drink worth more in the cold sells on a cold day and not a mild one
         const auto stall = park.shop("Drinks", Product::Drink, { 4, 0 }, 150);
         auto& r = park.world().registry;
         r.ctx().emplace<Weather>(Weather { .temperature = { cold ? kTuning.weather.cold.value - 1 : kTuning.weather.cold.value + 1 } });
-        r.get<Shop>(stall).menu = { { .product = Product::Drink, .price = { 150 }, .symbol = "Cocoa", .cost = { 40 }, .worth = { units::Money { 120 }, units::Money { 160 }, units::Money { 100 } } } };
+        r.get<Shop>(stall).menu = { { .product = Product::Drink, .price = { 310 }, .symbol = "Cocoa", .cost = { 40 }, .worth = { units::Money { 20 }, units::Money { 320 }, units::Money { 10 } } } };
         const auto guest = park.guest({ 0, 0 }, { .thirst = 0.9f });
         park.run_seconds(30);
         CHECK(r.all_of<Carried>(guest) == cold);
