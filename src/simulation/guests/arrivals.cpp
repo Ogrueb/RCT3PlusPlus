@@ -289,6 +289,10 @@ namespace rct3::simulation::guests
             if (auto* shop = r.try_get<Shop>(arrived[i]))
             {
                 errand = { ErrandKind::Wandering, entt::null, ticks(kTuning.needs.idle.value) };
+                if (!r.all_of<Staff>(guest))
+                    r.emplace_or_replace<LastVisit>(guest, LastVisit { arrived[i] });
+                for (const entt::entity m : followers)
+                    r.emplace_or_replace<LastVisit>(m, LastVisit { arrived[i] });
                 // Those who bought stand at the counter a moment, facing the stall, and pay; at a toilet or first
                 // aid the longer the more they needed it. The rest of a party waits nearby (step_parties).
                 const auto need = [&](entt::entity m) { return r.all_of<Staff>(m) ? 0.0f : shop->product == Product::Toilet ? r.get<Needs>(m).bladder.value : shop->product == Product::FirstAid ? r.get<Mood>(m).nausea.value : 0.0f; };
