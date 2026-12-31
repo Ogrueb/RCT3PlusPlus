@@ -187,7 +187,7 @@ TEST_CASE("a swimmer's needs stand still from changing till they are dressed aga
 TEST_CASE("a swimmer's time in the pool stands still while they sit in a spa pool, and runs on after")
 {
     Sandbox park;
-    const SwimPool* pool = pool_with(&park, { });
+    pool_with(&park, { });
     auto& r = park.world().registry;
     std::vector<entt::entity> guests;
     for (i32 i = 0; i < 24; ++i)
@@ -196,6 +196,7 @@ TEST_CASE("a swimmer's time in the pool stands still while they sit in a spa poo
     struct Seen
     {
         f32 left = 0;
+        bool to_spa = false;
         bool sitting = false;
     };
     std::map<entt::entity, Seen> last;
@@ -215,9 +216,9 @@ TEST_CASE("a swimmer's time in the pool stands still while they sit in a spa poo
                 continue;
             }
             changed.insert(g);
-            const Seen now { .left = swimmer->left.value, .sitting = swimmer->to_spa && glm::distance(r.get<Pose>(g).position, pool->spa.front()) < 0.01f };
-            // Sitting, or swimming with time left, all the step through, not just setting off over the edge.
-            if (const auto was = last.find(g); was != last.end() && was->second.sitting == now.sitting && swimmer->edge == PoolEdge::None && now.left > 0)
+            const Seen now { .left = swimmer->left.value, .to_spa = swimmer->to_spa, .sitting = swimmer->to_spa && glm::distance(r.get<Pose>(g).position, swimmer->goal) < 0.01f };
+            // Sitting, or swimming with time left, all the step through, not just setting off over the edge or finding a spa pool full.
+            if (const auto was = last.find(g); was != last.end() && was->second.sitting == now.sitting && was->second.to_spa == now.to_spa && swimmer->edge == PoolEdge::None && now.left > 0)
             {
                 ++(now.sitting ? sat : swam);
                 CHECK(was->second.left - now.left == doctest::Approx(now.sitting ? 0.0f : kStep).epsilon(0.01));
