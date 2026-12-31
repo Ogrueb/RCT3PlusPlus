@@ -131,6 +131,7 @@ namespace rct3::simulation
         RainKeepsMeOff = 32,
         Vandalism = 14,
         Vomit = 15,
+        SawSomeoneSick = 61,
         NotHungry = 10,        ///< Along at a food stall without wanting anything
         NotThirsty = 11,       ///< Along at a drink stall without wanting anything
         AlreadyGot = 22,       ///< Along at an umbrella stall with one already
