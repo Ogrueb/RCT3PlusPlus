@@ -46,6 +46,7 @@ namespace rct3::park
         NotOwned, ///< A tile of it is off the map or not the park's
         Blocked,  ///< An item takes room a solid item fills
         Path,     ///< An item takes room a path fills
+        TooHigh,  ///< An item higher than the scenario lets the player build (park/scenery_fit.hpp)
     };
 
     /// Whether `placed` (from structure_objects) may be built.

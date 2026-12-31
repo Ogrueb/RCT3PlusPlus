@@ -110,6 +110,31 @@ TEST_CASE("what stops the next piece")
     CHECK(lay_problem(&b, &g, { }) == LayProblem::OffMap);
 }
 
+TEST_CASE("under a ceiling raised pieces stop at it, and paths on the ground go on up any hill")
+{
+    save::model::TerrainGrid g = owned_grid(4, 4);
+    FootpathBuilder b;
+    b.ceiling = kPathCeiling;
+    start_at(&b, { 1, 1 });
+    b.start_height = kPathCeiling - 1;
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::None);
+    b.slope = PathSlope::Up; // One unit
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::None);
+    b.slope = PathSlope::SteepUp; // Two
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::TooHigh);
+    CHECK_FALSE(fitting_controls(&b, &g, { }, std::nullopt).at(static_cast<usize>(PathControl::SteepUp)));
+    b.ceiling.reset();
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::None);
+
+    b.ceiling = kPathCeiling;
+    g.at(1, 1).corners = { 20, 20, 20, 20 };
+    b.start_height.reset();
+    b.slope = PathSlope::Flat;
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::None);
+    b.slope = PathSlope::Up;
+    CHECK(lay_problem(&b, &g, { }) == LayProblem::TooHigh);
+}
+
 TEST_CASE("laying walks on, over paths already there, and removing steps back")
 {
     const save::model::TerrainGrid g = owned_grid(4, 4);

@@ -110,7 +110,7 @@ namespace rct3::scene::park
         if (!held)
             return;
         const auto window_style = ui::game_skins::management_window_style(palette);
-        auto& window = desktop->root().add<ui::screens::management::ManagementWindow>(window_name(topic), &window_style, std::move(*held), layout.width, layout.height, ui::screens::management::management_tabs(topic, strings, units), tab);
+        auto& window = desktop->root().add<ui::screens::management::ManagementWindow>(window_name(topic), &window_style, std::move(*held), layout.width, layout.height, ui::screens::management::management_tabs(topic, facts, strings, units), tab);
         window.title = strings->get(layout.title);
         window.icon = layout.icon;
         show(&window, topic, facts, strings, units);

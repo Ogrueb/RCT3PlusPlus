@@ -107,6 +107,8 @@ namespace rct3::simulation::actions
 
     Outcome check(const World* world, const StartCampaign* action)
     {
+        if (world->model.park.flags.has(save::model::ParkFlag::MarketingBanned))
+            return std::unexpected(Refusal::Forbidden);
         if (!park::may_start_campaign(world->model.campaigns, &action->order))
             return std::unexpected(Refusal::NothingToDo);
         return Checked { };

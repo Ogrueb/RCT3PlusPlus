@@ -306,3 +306,15 @@ TEST_CASE("an item with a smaller menu opens it a step above itself instead of b
     f.press(&f.row->button(ParkTool::Scenery));
     CHECK_FALSE(grab.visible); // Closing the menu closes the smaller one too
 }
+
+TEST_CASE("a tool the scenario bans is dead, and its help says why")
+{
+    Fixture f(1920, 600);
+    f.strings.add("LandDisabledhelp", u"Verboten");
+    f.row->set_banned(ParkTool::Land, "LandDisabledhelp");
+    CHECK(f.row->button(ParkTool::Land).tooltip == u"Verboten");
+    f.press(&f.row->button(ParkTool::Land));
+    CHECK_FALSE(f.row->open_menu());
+    f.press(&f.row->button(ParkTool::Scenery));
+    CHECK(f.row->open_menu() == ParkTool::Scenery);
+}

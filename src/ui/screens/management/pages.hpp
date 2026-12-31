@@ -62,8 +62,10 @@ namespace rct3::ui::screens::management
 
     [[nodiscard]] ManagementLayout management_layout(ManagementTopic topic);
 
-    /// The tabs of `topic`'s window, with their names.
-    [[nodiscard]] std::vector<ManagementTab> management_tabs(ManagementTopic topic, const StringTable* strings, const info::InfoUnits* units);
+    struct ManagementFacts;
+
+    /// The tabs of `topic`'s window, with their names. A scenario that bans marketing offers no campaigns tab.
+    [[nodiscard]] std::vector<ManagementTab> management_tabs(ManagementTopic topic, const ManagementFacts* facts, const StringTable* strings, const info::InfoUnits* units);
 
     /// What the running park shows of a worker that their save does not hold: the colours they are drawn in
     /// (upper then lower clothes), the tiles of their patrol area (0 for none, the whole park) and whether the

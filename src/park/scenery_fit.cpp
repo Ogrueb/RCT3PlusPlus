@@ -40,4 +40,17 @@ namespace rct3::park
         return c == path::Clash::None ? ride::SiteProblem::None : c == path::Clash::Path ? ride::SiteProblem::Path : ride::SiteProblem::Blocked;
     }
 
+    bool passes_height_ban(std::span<const save::model::PlacedObject> placed, const object::ObjectModels* models, const save::model::TerrainGrid* grid)
+    {
+        constexpr f32 kSlack = 0.005f; // An item on uneven ground may stand a hair over a whole unit
+        return std::ranges::any_of(placed, [&](const save::model::PlacedObject& o) {
+            const auto found = models->find(object::model_ref(&o));
+            if (found == models->end())
+                return false;
+            const object::ObjectModel& m = found->second;
+            const f32 base = object::object_transform(&o, static_cast<object::Positioning>(m.positioning), grid, m.squares, m.ground_height)[3].y;
+            return base + static_cast<f32>(m.top_level) > static_cast<f32>(kHeightBan) + kSlack;
+        });
+    }
+
 } // namespace rct3::park

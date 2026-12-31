@@ -146,6 +146,9 @@ namespace rct3::park
             return LayProblem::Underground;
         if (same_piece_at(paths, *piece, builder))
             return LayProblem::None;
+        // A slope following the ground up a hill is no higher than the hill.
+        if (builder->ceiling && std::max(piece->start, piece->end) > *builder->ceiling && !piece->ground && !piece->tunnel && height_above_ground(*piece, grid) > ground::kPathMeets)
+            return LayProblem::TooHigh;
         const auto low = static_cast<f32>(std::min(piece->start, piece->end));
         const auto high = static_cast<f32>(std::max(piece->start, piece->end));
         for (const save::model::PathTile& p : paths)
@@ -277,7 +280,7 @@ namespace rct3::park
         while (!builder->trail.empty() && builder->trail.back().laid != 0 && std::ranges::contains(ids, builder->trail.back().laid))
             builder->trail.pop_back();
         if (std::ranges::any_of(builder->trail, [&](const TrailStep& s) { return s.laid != 0 && std::ranges::contains(ids, s.laid); }))
-            *builder = FootpathBuilder { .heading = builder->heading, .slope = builder->slope, .cut_into_ground = builder->cut_into_ground, .queue = builder->queue };
+            *builder = FootpathBuilder { .heading = builder->heading, .slope = builder->slope, .cut_into_ground = builder->cut_into_ground, .queue = builder->queue, .ceiling = builder->ceiling };
     }
 
     bool can_turn(const FootpathBuilder* builder) noexcept

@@ -2168,7 +2168,7 @@ namespace rct3::scene
             if (!p.item)
                 return nullptr;
             constexpr std::array<std::string_view, 4> kSteps { "ride", "entrance", "exit", "scenery" };
-            constexpr std::array<std::string_view, 9> kProblems { "none", "not owned", "path", "blocked", "off water", "under water", "off path", "off enclosure", "into ground" };
+            constexpr std::array<std::string_view, 10> kProblems { "none", "not owned", "path", "blocked", "off water", "under water", "off path", "off enclosure", "into ground", "too high" };
             constexpr std::array<std::string_view, 3> kFlattens { "off", "sharp", "smooth" };
             Json placing { { "step", kSteps.at(static_cast<usize>(p.step)) }, { "problem", kProblems.at(static_cast<usize>(p.problem)) }, { "affordable", p.affordable }, { "flatten", kFlattens.at(static_cast<usize>(p.flatten)) }, { "levelling", p.levelling_cost.value }, { "price", p.item->price.value }, { "run", p.drag ? p.drag->fitting.size() : 0 }, { "scatter", std::to_underlying(p.scatter) }, { "held", p.held_height ? Json(*p.held_height) : Json() },
                            { "ghost", !p.ghost_mesh.vertices.empty() },       { "arrow", !stall_arrow(&park_of(park_)).vertices.empty() } };
@@ -2200,7 +2200,7 @@ namespace rct3::scene
             const StructureTools& t = park_of(park_).structures;
             if (t.tool != StructureTools::Tool::Place || !t.structure)
                 return nullptr;
-            constexpr std::array<std::string_view, 4> kProblems { "none", "not owned", "blocked", "path" };
+            constexpr std::array<std::string_view, 5> kProblems { "none", "not owned", "blocked", "path", "too high" };
             Json placing { { "name", t.structure->name }, { "items", t.ghost_items.size() }, { "problem", kProblems.at(static_cast<usize>(t.problem)) }, { "affordable", t.affordable }, { "cost", t.cost.value }, { "turns", t.turn.value }, { "height", t.height }, { "ghost", !t.ghost_mesh.vertices.empty() } };
             if (t.pointed_tile)
                 placing["at"] = { { "col", t.pointed_tile->col }, { "row", t.pointed_tile->row } };

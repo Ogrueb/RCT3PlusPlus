@@ -6,6 +6,7 @@
 #include "park/camera.hpp"
 #include "park/object/pick.hpp"
 #include "park/ride/placement.hpp"
+#include "park/scenery_fit.hpp"
 #include "park/tile_shaping.hpp"
 #include "parkfile/saved_park.hpp"
 #include "parkfile/structure_file.hpp"
@@ -274,7 +275,9 @@ namespace rct3::scene
         std::erase_if(placed, [&](const save::model::PlacedObject& o) { return !load_object_model(scene, &t.models, assets, &o); });
         const bool moved = placed.size() != t.ghost_items.size() || !std::ranges::equal(placed, t.ghost_items, [](const save::model::PlacedObject& a, const save::model::PlacedObject& b) { return a.col == b.col && a.row == b.row && a.base_height == b.base_height && a.rotation == b.rotation; });
         t.ghost_items = std::move(placed);
-        const rct3::park::StructureProblem problem = rct3::park::structure_problem(&*t.structure, *t.pointed_tile, t.turn, t.ghost_items, &scene->models, &t.solids, scene->footpaths.paths, &scene->grid);
+        rct3::park::StructureProblem problem = rct3::park::structure_problem(&*t.structure, *t.pointed_tile, t.turn, t.ghost_items, &scene->models, &t.solids, scene->footpaths.paths, &scene->grid);
+        if (problem == rct3::park::StructureProblem::None && scene->park_model.park.flags.has(save::model::ParkFlag::HighConstructionBanned) && rct3::park::passes_height_ban(t.ghost_items, &scene->models, &scene->grid))
+            problem = rct3::park::StructureProblem::TooHigh;
         t.cost = { };
         for (const save::model::PlacedObject& o : t.ghost_items)
             t.cost += price_of(&scene->build, o.symbol);

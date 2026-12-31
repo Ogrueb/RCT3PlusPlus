@@ -72,9 +72,12 @@ namespace rct3::ui::widgets
         const bool column = direction == StackDirection::Column;
         const auto starts_group = [&](usize i) { return i > 0 && group && rows_[i].values->numbers[*group] != 0; };
         f32 total = 0;
+        usize shown = 0;
         for (usize i = 0; i < rows_.size(); ++i)
         {
-            if (i > 0)
+            if (!rows_[i].widget->visible)
+                continue;
+            if (shown++ > 0)
                 total += gap;
             if (starts_group(i))
                 total += group_gap;
@@ -83,9 +86,12 @@ namespace rct3::ui::widgets
         // Against the end, the rows hang from it, so they follow it as the widget is resized.
         const f32 tied = along == Align::End ? 1.0f : 0.0f;
         f32 at = along == Align::End ? -total : 0;
+        shown = 0;
         for (usize i = 0; i < rows_.size(); ++i)
         {
-            if (i > 0)
+            if (!rows_[i].widget->visible)
+                continue;
+            if (shown++ > 0)
                 at += gap;
             if (starts_group(i))
                 at += group_gap;

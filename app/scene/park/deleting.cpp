@@ -33,14 +33,22 @@ namespace rct3::scene::park
     void ask_delete_props(ParkScene* scene, std::span<const save::model::PlacedObjectIndex> indices)
     {
         std::vector<u64> going;
+        const bool trees_locked = scene->park_model.park.flags.has(save::model::ParkFlag::TreesLocked);
+        bool tree_stays = false;
         for (const save::model::PlacedObjectIndex i : indices)
         {
             const auto model = scene->models.find(rct3::park::object::model_ref(&scene->objects.at(i.value)));
-            if (model != scene->models.end() && model->second.category == std::to_underlying(rct3::park::ItemCategory::ParkEntrance))
+            const u32 category = model != scene->models.end() ? model->second.category : std::to_underlying(rct3::park::ItemCategory::Leftover);
+            if (category == std::to_underlying(rct3::park::ItemCategory::ParkEntrance))
                 scene->prizes.emplace_back(simulation::actions::kParkEntranceStays);
+            else if (trees_locked && category == std::to_underlying(rct3::park::ItemCategory::Tree))
+                tree_stays = true;
             else
                 going.push_back(scene->objects[i.value].id);
         }
+        // Told once, however many trees stand in the area; the rest of it goes.
+        if (tree_stays)
+            scene->prizes.emplace_back(simulation::actions::kTreesStay);
         if (!going.empty())
             simulation::actions::ask(&scene->actions, &scene->sim, simulation::actions::RemoveScenery { .objects = std::move(going) });
     }

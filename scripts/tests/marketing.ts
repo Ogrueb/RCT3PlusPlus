@@ -41,7 +41,7 @@ async function arrivals(seconds: number): Promise<number> {
     return park.admitted() - before;
 }
 
-await park.open("Campaigns/Base/Gunslinger.dat");
+await park.open("Campaigns/Base/ChequeredFlag.dat");
 await until(() => ui.find("tools/Paths/Obj_Paths") !== undefined, 1200, "the park");
 expect(park.cash() !== undefined, "a park with money");
 park.setCash(10_000_000);

@@ -20,6 +20,8 @@ namespace rct3::simulation::actions
 
     /// What the player is told when the park's entrance is among what they delete: it stays.
     inline constexpr std::string_view kParkEntranceStays = "YouMayNotSellParkEntrance";
+    /// And what they are told of a tree where the scenario keeps those.
+    inline constexpr std::string_view kTreesStay = "Scenery_CantDelete_TreeHelp";
 
     /// Sets `objects` down, one clicked or a run dragged, in turn as so many clicks would: each that has room is
     /// paid for on its own, and the run stops where the money does. Refused when none has room or the park cannot

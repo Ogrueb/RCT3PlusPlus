@@ -51,6 +51,7 @@ namespace rct3::scene::park
         /// Of the arrow over the next piece, so it shows over the piece's own picture.
         constexpr f32 kArrowLift = 0.04f;
         constexpr std::string_view kNoMoney = "PlaceObject_NotEnoughMoney";
+        constexpr std::string_view kTooHigh = "PlaceObject_TooHigh";
         constexpr std::string_view kPickStart = "Rct3pp_Paths_PickStart";
         constexpr std::string_view kOffMap = "Rct3pp_Paths_OffMap";
         constexpr std::string_view kUnderground = "Rct3pp_Paths_Underground";
@@ -568,6 +569,8 @@ namespace rct3::scene::park
                     return std::u16string(assets->strings->get(kOccupied));
                 case rct3::park::LayProblem::Blocked:
                     return std::u16string(assets->strings->get(kBlocked));
+                case rct3::park::LayProblem::TooHigh:
+                    return std::u16string(assets->strings->get(kTooHigh));
                 case rct3::park::LayProblem::None:
                     break;
             }
@@ -689,6 +692,7 @@ namespace rct3::scene::park
             f.dirty = true;
         }
         f.builder.queue = chosen_queue(&f);
+        f.builder.ceiling = scene->park_model.park.flags.has(save::model::ParkFlag::HighConstructionBanned) ? std::optional(rct3::park::kPathCeiling) : std::nullopt;
         if (std::exchange(f.lay_next, false))
         {
             // Shift held on, the next piece is picked up afresh.

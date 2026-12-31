@@ -84,8 +84,9 @@ TEST_CASE("each management menu item opens its own window, and only those")
     CHECK_FALSE(management_topic(ToolItem::People));
     // The staff window keeps one list of its own (staff_roster.hpp), without tabs.
     const StringTable strings = test_strings();
+    const ManagementFacts facts;
     for (usize t = 0; t < kManagementTopicCount; ++t)
-        CHECK(management_tabs(static_cast<ManagementTopic>(t), &strings, &kUnits).empty() == (static_cast<ManagementTopic>(t) == ManagementTopic::Staff));
+        CHECK(management_tabs(static_cast<ManagementTopic>(t), &facts, &strings, &kUnits).empty() == (static_cast<ManagementTopic>(t) == ManagementTopic::Staff));
 }
 
 TEST_CASE("a row's id gives back what it is about")
@@ -104,6 +105,27 @@ TEST_CASE("without the park every value is a dash")
     const ManagementPage cash = management_page(ManagementTopic::Finances, 0, &management_facts, &s, &kUnits);
     CHECK(value_of(&cash, u"Cash:") == u"-");
     CHECK(cash.columns.empty());
+}
+
+TEST_CASE("a scenario that bans marketing offers no campaigns tab, and one that bans landscaping still sells land")
+{
+    const StringTable s = test_strings();
+    save::model::ParkModel park;
+    park.has_park = true;
+    const ManagementFacts facts { .park = &park };
+    const auto tabs = [&] { return management_tabs(ManagementTopic::ParkOperations, &facts, &s, &kUnits); };
+    CHECK(std::ranges::all_of(tabs(), &ManagementTab::offered));
+
+    park.park.flags.raw = std::to_underlying(save::model::ParkFlag::MarketingBanned);
+    CHECK(tabs().size() == 5); // The others keep their numbers
+    CHECK_FALSE(tabs()[kCampaignsTab].offered);
+    CHECK(std::ranges::count(tabs(), true, &ManagementTab::offered) == 4);
+
+    park.park.flags.raw = std::to_underlying(save::model::ParkFlag::LandscapingBanned);
+    const ManagementPage page = management_page(ManagementTopic::ParkOperations, 0, &facts, &s, &kUnits);
+    const auto land = std::ranges::find(page.buttons, "ParkInfoIcon_BuyLand", &ManagementButton::icon);
+    REQUIRE(land != page.buttons.end());
+    CHECK(land->enabled);
 }
 
 TEST_CASE("the park window says whether a cheat was ever used in the park")
@@ -203,7 +225,8 @@ TEST_CASE("the finances show the running cash and the ledger a month a column, t
 TEST_CASE("the finances window has our ledger, loan and attractions tabs, or the original's two when asked")
 {
     const StringTable s = test_strings();
-    CHECK(management_tabs(ManagementTopic::Finances, &s, &kUnits).size() == 5);
+    const ManagementFacts facts;
+    CHECK(management_tabs(ManagementTopic::Finances, &facts, &s, &kUnits).size() == 5);
     CHECK(finance_page(0, false) == FinancePage::Summary);
     CHECK(finance_page(1, false) == FinancePage::Ledger);
     CHECK(finance_page(2, false) == FinancePage::Graphs);
@@ -211,7 +234,7 @@ TEST_CASE("the finances window has our ledger, loan and attractions tabs, or the
     CHECK(finance_page(4, false) == FinancePage::Attractions);
     InfoUnits original = kUnits;
     original.original_finances = true;
-    CHECK(management_tabs(ManagementTopic::Finances, &s, &original).size() == 2);
+    CHECK(management_tabs(ManagementTopic::Finances, &facts, &s, &original).size() == 2);
     CHECK(finance_page(0, true) == FinancePage::Summary);
     CHECK(finance_page(1, true) == FinancePage::Graphs);
 }

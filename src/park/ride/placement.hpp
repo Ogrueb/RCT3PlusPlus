@@ -103,6 +103,7 @@ namespace rct3::park::ride
         OffPath,      ///< Scenery that stands only on paths, away from them
         OffEnclosure, ///< An animal house not wholly inside one animal enclosure
         IntoGround,   ///< A ride standing over the ground as it is, with the ground of a tile rising over its base
+        TooHigh,      ///< Scenery higher than the scenario lets the player build (park/scenery_fit.hpp)
     };
 
     /// What keeps a ride from `site` for the water of `bodies`, if anything: one `water_only` needs water under
