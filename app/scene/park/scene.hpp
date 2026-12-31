@@ -90,6 +90,7 @@
 #include "simulation/park/state.hpp"
 #include "simulation/ratings.hpp"
 #include "simulation/research.hpp"
+#include "simulation/ride_scenery.hpp"
 #include "simulation/rides.hpp"
 #include "simulation/sim_world.hpp"
 #include "simulation/swimming.hpp"
@@ -865,15 +866,17 @@ namespace rct3::scene::park
         std::vector<glm::mat4> car_mesh_places;                             ///< car_places, then each arm car's joints from the base out
         std::vector<std::optional<rct3::park::track::TrackCourse>> courses; ///< By ride, of those whose track is known whole
         std::vector<rct3::park::track::TrackRules> track_rules;             ///< By ride, what its kind asks of its track; defaults past the end
-        /// Of a flat ride, what its kind's file rates it from, looked up once the build lists are read, and by how much the
-        /// ratings its park came with are above that (see simulation::rate_flat).
+        /// Of a flat ride, what its kind's file rates it from, looked up once the build lists are read, and what its music
+        /// adds to its intensity (see simulation::rate_flat).
         struct FlatRated
         {
             bool looked_up = false;
             std::optional<ovl::FlatRating> kind;
-            std::optional<simulation::Ratings> beyond;
+            units::Share scenery; ///< What the scenery round it fills, as last looked at
+            std::optional<f32> music;
         };
-        std::vector<FlatRated> flat_rated; ///< By ride; empty for other rides
+        std::optional<simulation::RideSceneryKinds> ride_scenery; ///< Made once the build lists are read
+        std::vector<FlatRated> flat_rated;                        ///< By ride; empty for other rides
         std::vector<entt::entity> ride_entities;
         std::vector<simulation::RideGroup> ride_groups;     ///< By ride, for the scenario's coaster goals and the awards
         std::optional<i32> awards_month;                    ///< The calendar month the awards were last looked at in

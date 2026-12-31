@@ -72,8 +72,9 @@ namespace rct3::ovl
                     case 4:
                         sum = &rating.second;
                         break;
-                    case 5: // shortcut: scenery round the ride is not counted yet
-                        continue;
+                    case 5:
+                        sum = &rating.scenery;
+                        break;
                     default:
                         return std::nullopt;
                 }

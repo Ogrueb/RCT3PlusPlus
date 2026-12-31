@@ -157,20 +157,15 @@ namespace rct3::simulation
         return r;
     }
 
-    Ratings flat_rating_sum(const ovl::FlatRating* kind, i32 circuits, units::Seconds round)
+    Ratings flat_rating_sum(const ovl::FlatRating* kind, i32 circuits, units::Seconds round, units::Share scenery)
     {
-        const auto sum = [&](usize k) { return kind->fixed[k] + kind->circuit[k] * static_cast<f32>(circuits) + kind->second[k] * round.value; };
+        const auto sum = [&](usize k) { return kind->fixed[k] + kind->circuit[k] * static_cast<f32>(circuits) + kind->second[k] * round.value + kind->scenery[k] * scenery.value; };
         return { .excitement = sum(0), .intensity = sum(1), .nausea = sum(2) };
     }
 
     Ratings flat_ratings_shown(const RatingModel* model, Ratings sum, bool broken)
     {
         return { .excitement = std::max(sum.excitement, 0.0f) * excitement_kept(model, sum.intensity), .intensity = std::max(sum.intensity, 0.0f), .nausea = std::max(sum.nausea, 0.0f) * (broken ? kBrokenNausea : 1) };
-    }
-
-    Ratings flat_sum_behind(const RatingModel* model, Ratings shown, bool broken)
-    {
-        return { .excitement = shown.excitement / excitement_kept(model, shown.intensity), .intensity = shown.intensity, .nausea = shown.nausea / (broken ? kBrokenNausea : 1) };
     }
 
     std::optional<save::model::TestResults> test_lap(Coaster c, f32 most)

@@ -155,6 +155,7 @@ TEST_CASE("an animated ride is rated from the amounts its lines add, bar those u
     CHECK(rating->fixed == std::array<f32, 3> { 1.5f, 2, 3 });
     CHECK(rating->circuit == std::array<f32, 3> { 2, 3, 4 });
     CHECK(rating->second == std::array<f32, 3> { 0.25f, 0.25f, 0 });
+    CHECK(rating->scenery == std::array<f32, 3> { 1, 0, 0 });
 }
 
 TEST_CASE("an animated ride rated by something not known here, or without lines, has no rating")

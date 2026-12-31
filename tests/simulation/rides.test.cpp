@@ -114,7 +114,7 @@ TEST_CASE("a ride with no lap to measure is rated once tested or open, and keeps
     CHECK(unjoined.assessment.intensity == doctest::Approx(5));
 }
 
-TEST_CASE("a flat ride is rated again as its circuits change and it breaks down, on top of what its park gave it")
+TEST_CASE("a flat ride is rated again as its circuits change and it breaks down, on top of what its music adds")
 {
     SimWorld world;
     auto& r = world.registry;
@@ -125,37 +125,40 @@ TEST_CASE("a flat ride is rated again as its circuits change and it breaks down,
     rct3::save::model::Ride ride;
     ride.kind = rct3::save::model::RideKind::Flat;
     ride.loop_count = 1;
-    std::optional<Ratings> beyond;
+    std::optional<f32> music;
 
     // Closed: not rated.
-    CHECK_FALSE(rate_flat(&world, e, &ride, &kind, &beyond));
+    CHECK_FALSE(rate_flat(&world, e, &ride, &kind, { }, &music));
     CHECK_FALSE(ride.assessment.valid);
 
     // Opened: rated from its kind, and its guests know it.
     ride.base.state = rct3::save::model::AttractionState::Open;
-    CHECK(rate_flat(&world, e, &ride, &kind, &beyond));
+    CHECK(rate_flat(&world, e, &ride, &kind, { }, &music));
     CHECK(ride.assessment.valid);
     CHECK(ride.assessment.excitement == doctest::Approx(2.5));
     CHECK(r.get<CycleRide>(e).excitement.value == doctest::Approx(0.25f));
-    CHECK_FALSE(rate_flat(&world, e, &ride, &kind, &beyond)); // Nothing changed
+    CHECK_FALSE(rate_flat(&world, e, &ride, &kind, { }, &music)); // Nothing changed
 
     ride.loop_count = 3;
-    CHECK(rate_flat(&world, e, &ride, &kind, &beyond));
+    CHECK(rate_flat(&world, e, &ride, &kind, { }, &music));
     CHECK(ride.assessment.excitement == doctest::Approx(3.5));
     CHECK(ride.assessment.intensity == doctest::Approx(3.75));
     CHECK(ride.assessment.nausea == doctest::Approx(1.375));
 
-    // A park's own ratings stay till something changes, then move by what it is worth: here saved broken down.
-    beyond.reset();
+    // Of the ratings a park came with only what music adds to the intensity stays: here saved broken down.
+    music.reset();
     ride.assessment.excitement = 5;
-    ride.assessment.nausea = 13.75f;
+    ride.assessment.intensity = 4.75f;
     ride.base.flags = rct3::save::model::AttractionCommon::kBrokenDown;
-    CHECK_FALSE(rate_flat(&world, e, &ride, &kind, &beyond));
-    CHECK(ride.assessment.excitement == doctest::Approx(5));
+    CHECK(rate_flat(&world, e, &ride, &kind, { }, &music));
+    CHECK(ride.assessment.excitement == doctest::Approx(3.5));
+    CHECK(ride.assessment.intensity == doctest::Approx(4.75));
+    CHECK(ride.assessment.nausea == doctest::Approx(13.75));
     ride.base.flags = 0;
     ride.loop_count = 1;
-    CHECK(rate_flat(&world, e, &ride, &kind, &beyond));
-    CHECK(ride.assessment.excitement == doctest::Approx(4));
+    CHECK(rate_flat(&world, e, &ride, &kind, { }, &music));
+    CHECK(ride.assessment.excitement == doctest::Approx(2.5));
+    CHECK(ride.assessment.intensity == doctest::Approx(4.25));
     CHECK(ride.assessment.nausea == doctest::Approx(1.125));
 }
 
@@ -166,11 +169,11 @@ TEST_CASE("a flat ride rated by how long its round lasts waits till the park run
     const rct3::ovl::FlatRating kind { .fixed = { 2, 1, 1 }, .second = { 0.01f, 0, 0 } };
     rct3::save::model::Ride ride;
     ride.base.state = rct3::save::model::AttractionState::Open;
-    std::optional<Ratings> beyond;
-    CHECK_FALSE(rate_flat(&world, entt::null, &ride, &kind, &beyond));
+    std::optional<f32> music;
+    CHECK_FALSE(rate_flat(&world, entt::null, &ride, &kind, { }, &music));
     const auto e = r.create();
     r.emplace<CycleRide>(e, CycleRide { .start = { 5 }, .run = { 10 }, .stop = { 5 }, .loops = 3 });
-    CHECK(rate_flat(&world, e, &ride, &kind, &beyond));
+    CHECK(rate_flat(&world, e, &ride, &kind, { }, &music));
     CHECK(ride.assessment.excitement == doctest::Approx(2.4));
 }
 

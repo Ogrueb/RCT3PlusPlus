@@ -31,6 +31,7 @@ namespace rct3::ovl
         std::array<f32, 3> fixed { };
         std::array<f32, 3> circuit { }; ///< For each circuit it is set to
         std::array<f32, 3> second { };  ///< For each second of a round
+        std::array<f32, 3> scenery { }; ///< With all the scenery round it that counts; only excitement in files seen
     };
 
     struct AnimatedRide
