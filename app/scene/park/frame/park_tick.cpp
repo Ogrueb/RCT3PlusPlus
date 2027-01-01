@@ -96,6 +96,29 @@ namespace rct3::scene::park::frame
             scene->themes_judged = true;
         }
 
+        /// Counts the scenery around the flat rides: around all of them once the build lists say what each item is, then
+        /// around one ride after another, a ride each tick, so that new scenery counts within seconds.
+        void count_ride_scenery(ParkScene* scene)
+        {
+            const std::vector<save::model::Ride>& rides = scene->rides.rides;
+            const auto look = [&](usize i) {
+                const entt::entity e = i < scene->ride_entities.size() ? scene->ride_entities[i] : entt::null;
+                auto* cycle = e != entt::null && rides[i].kind == save::model::RideKind::Flat ? scene->sim.registry.try_get<simulation::CycleRide>(e) : nullptr;
+                if (cycle != nullptr)
+                    cycle->scenery = simulation::scenery_filled(&rides[i], scene->objects, &*scene->ride_scenery);
+            };
+            if (!scene->ride_scenery)
+            {
+                if (loaded_items(&scene->build).empty())
+                    return;
+                scene->ride_scenery = simulation::ride_scenery_kinds(loaded_items(&scene->build));
+                for (usize i = 0; i < rides.size(); ++i)
+                    look(i);
+            }
+            else if (!rides.empty())
+                look(scene->sim.tick % rides.size());
+        }
+
         /// Research, once the build lists say what each item is. It goes by the calendar, so that a calendar set on by
         /// hand takes research with it.
         void advance_research(ParkScene* scene, const ui::InterfaceAssets* assets)
@@ -932,6 +955,7 @@ namespace rct3::scene::park::frame
             news.fences_worn = simulation::step_fence_wear(&scene->sim, &scene->enclosures, animal_ground, strength, { simulation::kTickSeconds }, &scene->park.messages);
             simulation::step_wild_birds(&scene->sim, birds, { simulation::kTickSeconds });
         });
+        count_ride_scenery(scene);
         // A coaster's lap just run becomes its graphs, and its test results; a ride with no lap to measure is rated
         // once it is tested or open.
         for (usize i = 0; i < scene->rides.rides.size(); ++i)

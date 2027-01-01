@@ -91,6 +91,7 @@
 #include "simulation/park/graphs.hpp"
 #include "simulation/park/state.hpp"
 #include "simulation/research.hpp"
+#include "simulation/ride_scenery.hpp"
 #include "simulation/rides.hpp"
 #include "simulation/sim_world.hpp"
 #include "simulation/swimming.hpp"
@@ -875,10 +876,11 @@ namespace rct3::scene::park
         std::vector<std::optional<rct3::park::track::TrackCourse>> courses; ///< By ride, of those whose track is known whole
         std::vector<rct3::park::track::TrackRules> track_rules;             ///< By ride, what its kind asks of its track; defaults past the end
         std::vector<entt::entity> ride_entities;
-        std::vector<simulation::RideGroup> ride_groups;     ///< By ride, for the scenario's coaster goals and the awards
-        std::optional<i32> awards_month;                    ///< The calendar month the awards were last looked at in
-        std::optional<i64> goals_day;                       ///< The calendar day the scenario's goals were last checked on
-        std::vector<simulation::GoalReading> goal_readings; ///< By place in the park's goals, as last checked
+        std::optional<simulation::RideSceneryKinds> ride_scenery; ///< Made once the build lists are read
+        std::vector<simulation::RideGroup> ride_groups;           ///< By ride, for the scenario's coaster goals and the awards
+        std::optional<i32> awards_month;                          ///< The calendar month the awards were last looked at in
+        std::optional<i64> goals_day;                             ///< The calendar day the scenario's goals were last checked on
+        std::vector<simulation::GoalReading> goal_readings;       ///< By place in the park's goals, as last checked
         /// The park's running totals as the week began (week_totals), for its weekly graphs, and its cash. A week
         /// begun before a saved park was loaded began below nought, the simulation counting again from there.
         struct

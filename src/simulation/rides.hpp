@@ -94,8 +94,7 @@ namespace rct3::simulation
         bool no_children = false;         ///< Its kind is not for children, as its item says: they are turned away
         bool chairlift = false;           ///< Guests ride it across the park; it does not keep them from wishing for more rides
         /// A flat ride's share of the most its scenery can add (FlatRideRatings::scenery): kept from a saved park's
-        /// ratings, nothing for a ride built.
-        /// shortcut: the scenery round a ride is not counted; count it once its reach and weights are measured.
+        /// ratings until the scenery around it is counted (simulation/ride_scenery.hpp).
         units::Share scenery { };
         std::vector<entt::entity> queue { }; ///< Guests waiting, first in line first
         /// The queue line's tiles from the entrance back to where it meets the paths; empty when guests walk
